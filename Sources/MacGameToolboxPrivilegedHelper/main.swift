@@ -6,12 +6,11 @@ import MacGameToolboxCore
 import Security
 import OSLog
 
-private let serviceName = "com.iven.macgametoolbox.helper.v10"
-private let installedHelperPath = "/Library/PrivilegedHelperTools/com.iven.macgametoolbox.helper.v10"
-private let installedPlistPath = "/Library/LaunchDaemons/com.iven.macgametoolbox.helper.v10.plist"
-private let requirementPath = "/Library/PrivilegedHelperTools/com.iven.macgametoolbox.helper.v10.requirement"
+private let serviceName = "com.iven.macgametoolbox.helper.v11"
+private let installedHelperPath = "/Library/PrivilegedHelperTools/\(serviceName)"
+private let installedPlistPath = "/Library/LaunchDaemons/\(serviceName).plist"
+private let requirementPath = "\(installedHelperPath).requirement"
 private let expectedAppPath = "/Applications/Mac 游戏工具箱.app"
-private let hoyoDomains = GamingService.hoyoDomains
 private let logger = Logger(subsystem: "com.iven.macgametoolbox", category: "PrivilegedHelper")
 
 enum HelperError: LocalizedError {
@@ -179,8 +178,8 @@ func installPersistentHelper(for appPath: String) throws {
     try fileManager.setAttributes([.posixPermissions: 0o644, .ownerAccountID: 0, .groupOwnerAccountID: 0], ofItemAtPath: installedPlistPath)
     try run("/bin/launchctl", ["bootstrap", "system", installedPlistPath])
 
-    // Remove superseded services only after v10 has bootstrapped successfully.
-    for version in [8, 9] {
+    // Keep the previous helper installed until the new service is running.
+    for version in [8, 9, 10] {
         let legacyName = "com.iven.macgametoolbox.helper.v\(version)"
         _ = try? run("/bin/launchctl", ["bootout", "system/\(legacyName)"])
         for path in ["/Library/LaunchDaemons/\(legacyName).plist",
@@ -223,7 +222,12 @@ func run(_ executable: String, _ arguments: [String]) throws {
 func rewriteHosts(addBlock: Bool) throws {
     let url = URL(fileURLWithPath: "/etc/hosts")
     let original = try String(contentsOf: url, encoding: .utf8)
-    let updated = HostsFileEditor.replacingManagedBlock(in: original, domains: hoyoDomains, enabled: addBlock)
+    let updated = HostsFileEditor.replacingManagedBlock(
+        in: original,
+        domains: GamingService.hoyoDomains,
+        enabled: addBlock,
+        legacyDomains: GamingService.legacyHoYoDomains
+    )
     let temporary = URL(fileURLWithPath: "/etc/.mac-game-toolbox-hosts-\(getpid())")
     try updated.write(to: temporary, atomically: true, encoding: .utf8)
     try FileManager.default.setAttributes([.posixPermissions: 0o644, .ownerAccountID: 0, .groupOwnerAccountID: 0], ofItemAtPath: temporary.path)

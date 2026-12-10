@@ -598,6 +598,15 @@ private extension AppLanguage {
         "运行诊断": [.traditionalChinese: "運行診斷", .japanese: "診断を実行", .korean: "진단 실행", .german: "Diagnose ausführen", .french: "Lancer le diagnostic", .spanish: "Ejecutar diagnóstico", .portuguese: "Executar diagnóstico"],
         "打开诊断日志": [.traditionalChinese: "打開診斷日誌", .japanese: "診断ログを開く", .korean: "진단 로그 열기", .german: "Diagnoseprotokolle öffnen", .french: "Ouvrir les journaux de diagnostic", .spanish: "Abrir registros de diagnóstico", .portuguese: "Abrir logs de diagnóstico"],
         "补丁版本 %@": [.traditionalChinese: "補丁版本 %@", .japanese: "パッチバージョン %@", .korean: "패치 버전 %@", .german: "Patch-Version %@", .french: "Version du correctif %@", .spanish: "Versión del parche %@", .portuguese: "Versão do patch %@"],
+        "HoYoGames 启动帮助新增《星布谷地》的临时 hosts 支持": [
+            .traditionalChinese: "HoYoGames 啟動輔助新增《星布谷地》的暫時 hosts 支援",
+            .japanese: "HoYoGames 起動アシスタントの一時 hosts 設定が Petit Planet に対応しました",
+            .korean: "HoYoGames 실행 도우미의 임시 hosts 설정이 Petit Planet을 지원합니다",
+            .german: "Der HoYoGames-Startassistent unterstützt Petit Planet mit temporären Hosts-Einträgen",
+            .french: "L’assistant de lancement HoYoGames prend en charge Petit Planet avec des entrées hosts temporaires",
+            .spanish: "El asistente de inicio de HoYoGames admite Petit Planet mediante entradas temporales en el archivo hosts",
+            .portuguese: "O assistente de inicialização do HoYoGames oferece suporte a Petit Planet com entradas temporárias no arquivo hosts"
+        ],
         "HoYoGames 启动帮助内置 HSR Media Patch 1.1.0，支持 CrossOver Preview 20261111（27.0.0.41303）的高分辨率过场动画黑屏修复": [
             .traditionalChinese: "HoYoGames 啟動輔助內建 HSR Media Patch 1.1.0，支援修復 CrossOver Preview 20261111（27.0.0.41303）的高解析度過場動畫黑屏",
             .japanese: "HoYoGames 起動アシスタントに HSR Media Patch 1.1.0 を同梱し、CrossOver Preview 20261111（27.0.0.41303）で高解像度カットシーンが黒くなる問題に対応",

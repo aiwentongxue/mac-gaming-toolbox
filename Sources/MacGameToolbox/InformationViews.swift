@@ -33,6 +33,9 @@ struct ChangelogView: View {
 
     private var releases: [Release] {
         [
+            Release(version: "4.0.9", entries: [
+                tr("HoYoGames 启动帮助新增《星布谷地》的临时 hosts 支持", "Added temporary hosts support for Petit Planet in HoYoGames Launch Assistant")
+            ]),
             Release(version: "4.0.8", entries: [
                 tr("HoYoGames 启动帮助内置 HSR Media Patch 1.1.0，支持 CrossOver Preview 20261111（27.0.0.41303）的高分辨率过场动画黑屏修复", "HoYoGames Launch Assistant now includes HSR Media Patch 1.1.0 to fix black screens in high-resolution cutscenes on CrossOver Preview 20261111 (27.0.0.41303)"),
                 tr("HSR 修复现将完整诊断结果保存到日志目录", "The HSR fix now saves the full diagnosis to its log folder")

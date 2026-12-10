@@ -135,11 +135,23 @@ import Testing
 }
 
 @Test func hostsEditorIsIdempotentAndRollsBack() {
-    let original = "127.0.0.1 localhost\n0.0.0.0 example.com\n"
-    let domains = ["a.example", "b.example"]
-    let enabled = HostsFileEditor.replacingManagedBlock(in: original, domains: domains, enabled: true)
-    #expect(HostsFileEditor.replacingManagedBlock(in: enabled, domains: domains, enabled: true) == enabled)
-    #expect(HostsFileEditor.replacingManagedBlock(in: enabled, domains: domains, enabled: false) == original)
+    let original = "127.0.0.1 localhost\n0.0.0.0 example.com\n0.0.0.0 prod-global-cn-dp0001.hygxbgd.com\n"
+    let legacyEntry = "0.0.0.0 globaldp-prod-cn01.bhsr.com\n"
+    let domains = GamingService.hoyoDomains
+    let legacyDomains = GamingService.legacyHoYoDomains
+    let enabled = HostsFileEditor.replacingManagedBlock(
+        in: original + legacyEntry, domains: domains, enabled: true, legacyDomains: legacyDomains
+    )
+    let block = HostsFileEditor.markerStart + "\n"
+        + domains.map { "0.0.0.0 \($0)\n" }.joined()
+        + HostsFileEditor.markerEnd + "\n"
+    #expect(enabled == original + block)
+    #expect(HostsFileEditor.replacingManagedBlock(
+        in: enabled, domains: domains, enabled: true, legacyDomains: legacyDomains
+    ) == enabled)
+    #expect(HostsFileEditor.replacingManagedBlock(
+        in: enabled, domains: domains, enabled: false, legacyDomains: legacyDomains
+    ) == original)
 }
 
 @Test func hoYoDomainsIncludeAllLaunchAssistanceEndpoints() {
@@ -148,6 +160,8 @@ import Testing
         "globaldp-prod-cn02.juequling.com",
         "globaldp-prod-os01.zenlesszonezero.com",
         "globaldp-prod-os02.zenlesszonezero.com",
+        "prod-global-cn-dp0001.hygxbgd.com",
+        "prod-global-os-dp0001.hygxbgd.com",
     ]
     #expect(expectedDomains.allSatisfy(GamingService.hoyoDomains.contains))
 }

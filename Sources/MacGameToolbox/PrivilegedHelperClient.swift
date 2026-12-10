@@ -6,8 +6,8 @@ import OSLog
 import Security
 
 public final class PrivilegedHelperClient: PrivilegedOperating, @unchecked Sendable {
-    static let serviceName = "com.iven.macgametoolbox.helper.v10"
-    static let installedHelperPath = "/Library/PrivilegedHelperTools/com.iven.macgametoolbox.helper.v10"
+    static let serviceName = "com.iven.macgametoolbox.helper.v11"
+    static let installedHelperPath = "/Library/PrivilegedHelperTools/\(serviceName)"
     private let coordinator = PrivilegedHelperCoordinator()
 
     public init() {}
@@ -15,7 +15,7 @@ public final class PrivilegedHelperClient: PrivilegedOperating, @unchecked Senda
     public func diagnosticStatus() -> String {
         let installed = FileManager.default.fileExists(atPath: Self.installedHelperPath)
         let signing = Self.teamIdentifier() == nil ? "development signing" : "Developer ID signing"
-        return "persistent helper v10: \(installed ? "installed" : "not installed"), \(signing)"
+        return "persistent helper v11: \(installed ? "installed" : "not installed"), \(signing)"
     }
 
     public func perform(_ operation: PrivilegedOperation) async throws {

@@ -19,11 +19,14 @@ public protocol PrivilegedOperating: Sendable {
 }
 
 public actor GamingService {
-    public static let hoyoDomains = [
+    public static let legacyHoYoDomains = [
         "globaldp-prod-cn01.bhsr.com", "globaldp-prod-os01.starrails.com",
         "dispatchcnglobal.yuanshen.com", "dispatchosglobal.yuanshen.com",
         "globaldp-prod-cn01.juequling.com", "globaldp-prod-cn02.juequling.com",
         "globaldp-prod-os01.zenlesszonezero.com", "globaldp-prod-os02.zenlesszonezero.com"
+    ]
+    public static let hoyoDomains = legacyHoYoDomains + [
+        "prod-global-cn-dp0001.hygxbgd.com", "prod-global-os-dp0001.hygxbgd.com"
     ]
 
     private let runner: any CommandRunning
