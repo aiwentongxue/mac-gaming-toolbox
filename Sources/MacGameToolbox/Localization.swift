@@ -598,6 +598,24 @@ private extension AppLanguage {
         "运行诊断": [.traditionalChinese: "運行診斷", .japanese: "診断を実行", .korean: "진단 실행", .german: "Diagnose ausführen", .french: "Lancer le diagnostic", .spanish: "Ejecutar diagnóstico", .portuguese: "Executar diagnóstico"],
         "打开诊断日志": [.traditionalChinese: "打開診斷日誌", .japanese: "診断ログを開く", .korean: "진단 로그 열기", .german: "Diagnoseprotokolle öffnen", .french: "Ouvrir les journaux de diagnostic", .spanish: "Abrir registros de diagnóstico", .portuguese: "Abrir logs de diagnóstico"],
         "补丁版本 %@": [.traditionalChinese: "補丁版本 %@", .japanese: "パッチバージョン %@", .korean: "패치 버전 %@", .german: "Patch-Version %@", .french: "Version du correctif %@", .spanish: "Versión del parche %@", .portuguese: "Versão do patch %@"],
+        "HoYoGames 启动帮助内置的 HSR Media Patch 已更新至 1.2.0，支持修复 CrossOver Preview 20261211（27.0.0.41428）下的高分辨率过场动画黑屏": [
+            .traditionalChinese: "HoYoGames 啟動輔助內建的 HSR Media Patch 已更新至 1.2.0，支援修復 CrossOver Preview 20261211（27.0.0.41428）下的高解析度過場動畫黑屏問題",
+            .japanese: "HoYoGames 起動アシスタントに同梱の HSR Media Patch を 1.2.0 に更新し、CrossOver Preview 20261211（27.0.0.41428）で高解像度のカットシーンが真っ黒になる問題に対応しました",
+            .korean: "HoYoGames 실행 도우미에 포함된 HSR Media Patch를 1.2.0으로 업데이트하여 CrossOver Preview 20261211(27.0.0.41428)에서 고해상도 컷신이 검은 화면으로 표시되는 문제를 해결합니다",
+            .german: "Der HoYoGames-Startassistent enthält jetzt HSR Media Patch 1.2.0 zur Behebung schwarzer Bildschirme bei hochauflösenden Zwischensequenzen unter CrossOver Preview 20261211 (27.0.0.41428)",
+            .french: "L’assistant de lancement HoYoGames intègre HSR Media Patch 1.2.0 pour corriger les écrans noirs pendant les cinématiques en haute résolution sous CrossOver Preview 20261211 (27.0.0.41428)",
+            .spanish: "El asistente de inicio de HoYoGames incluye HSR Media Patch 1.2.0 para corregir la pantalla negra en las cinemáticas de alta resolución con CrossOver Preview 20261211 (27.0.0.41428)",
+            .portuguese: "O assistente de inicialização do HoYoGames inclui o HSR Media Patch 1.2.0 para corrigir a tela preta nas cenas de alta resolução no CrossOver Preview 20261211 (27.0.0.41428)"
+        ],
+        "修复存在多份安装备份时，HSR 诊断日志可能显示无备份的问题": [
+            .traditionalChinese: "修正有多份安裝備份時，HSR 診斷記錄可能顯示沒有備份的問題",
+            .japanese: "インストール時のバックアップが複数ある場合に、HSR の診断ログにバックアップなしと表示されることがある問題を修正しました",
+            .korean: "설치 백업이 여러 개 있을 때 HSR 진단 로그에 백업이 없다고 표시될 수 있는 문제를 수정했습니다",
+            .german: "Das HSR-Diagnoseprotokoll meldet bei mehreren Installationssicherungen nicht mehr fälschlich, dass keine Sicherungen vorhanden sind",
+            .french: "Le journal de diagnostic HSR n’indique plus à tort qu’il n’existe aucune sauvegarde lorsque plusieurs sauvegardes d’installation sont présentes",
+            .spanish: "Se corrigió un error por el que el registro de diagnóstico de HSR podía indicar que no había copias de seguridad cuando existían varias copias de la instalación",
+            .portuguese: "Corrigido um problema que fazia o log de diagnóstico do HSR indicar que não havia backups quando existiam vários backups de instalação"
+        ],
         "HoYoGames 启动帮助新增《星布谷地》的临时 hosts 支持": [
             .traditionalChinese: "HoYoGames 啟動輔助新增《星布谷地》的暫時 hosts 支援",
             .japanese: "HoYoGames 起動アシスタントの一時 hosts 設定が Petit Planet に対応しました",

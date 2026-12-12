@@ -3,14 +3,14 @@ import CryptoKit
 import Darwin
 import SwiftUI
 
-private enum HSRProduct: String, CaseIterable, Identifiable {
+private enum HSRProduct: String, CaseIterable, Identifiable, Decodable {
     case stable, preview
     var id: String { rawValue }
     var name: String { self == .stable ? "CrossOver" : "CrossOver Preview" }
     var supportedVersions: Set<String> {
         switch self {
         case .stable: ["26.3.0.39832"]
-        case .preview: ["27.0.0.41073", "27.0.0.41303"]
+        case .preview: ["27.0.0.41073", "27.0.0.41303", "27.0.0.41428"]
         }
     }
     var source: URL { URL(fileURLWithPath: self == .stable ? "/Applications/CrossOver.app" : "/Applications/CrossOver Preview.app") }
@@ -18,10 +18,23 @@ private enum HSRProduct: String, CaseIterable, Identifiable {
     var config: URL { source.appendingPathComponent("Contents/SharedSupport/CrossOver/etc/CrossOver.conf") }
 }
 
-private struct HSRBackup: Identifiable {
+private struct HSRBackup: Identifiable, Decodable {
     let id: String
     let product: HSRProduct
-    let target: URL
+    let version: String?
+    let mode: String
+    let targetPath: String
+
+    enum CodingKeys: String, CodingKey {
+        case id = "backup_id"
+        case product, mode
+        case version = "product_version"
+        case targetPath = "target_app"
+    }
+
+    var isManagedCopy: Bool {
+        mode == "copy" && targetPath == product.target.path
+    }
 }
 
 private struct HSRInspection {
@@ -41,10 +54,10 @@ private final class HSRMediaPatchModel: ObservableObject {
     @Published var activeProduct: HSRProduct?
     @Published var packageValid = false
 
-    nonisolated static let packageVersion = "1.1.0"
+    nonisolated static let packageVersion = "1.2.0"
     nonisolated static let packageName = "HSR-Media-Patch-v\(packageVersion)"
-    nonisolated static let packageSHA256 = "299f8a8cfb7aeb1bcd6bdbd2540bc875faa3be21118eb4b4604d24e2eaf8c053"
-    private static let backupIDPattern = try! NSRegularExpression(pattern: #"^[0-9]{8}-[0-9]{6}-[0-9]+-[0-9]+$"#)
+    nonisolated static let packageSHA256 = "6935b56739f81ba9e3cca93dc3cc1a62782bd1f93c9a9ef76b8574d7e0a8116a"
+    private nonisolated static let backupIDPattern = try! NSRegularExpression(pattern: #"^[0-9]{8}-[0-9]{6}-[0-9]+-[0-9]+$"#)
 
     static var packageURL: URL? {
         #if SWIFT_PACKAGE
@@ -66,7 +79,8 @@ private final class HSRMediaPatchModel: ObservableObject {
 
     func refresh() {
         packageValid = Self.verifyPackage()
-        inspections = Dictionary(uniqueKeysWithValues: HSRProduct.allCases.map { ($0, Self.inspect($0)) })
+        let backups = Self.readBackups(in: Self.backupRoot)
+        inspections = Dictionary(uniqueKeysWithValues: HSRProduct.allCases.map { ($0, Self.inspect($0, backups: backups)) })
     }
 
     private static func verifyPackage() -> Bool {
@@ -75,25 +89,26 @@ private final class HSRMediaPatchModel: ObservableObject {
         return hash == packageSHA256
     }
 
-    private static func inspect(_ product: HSRProduct) -> HSRInspection {
+    private nonisolated static func readBackups(in directory: URL) -> [HSRBackup] {
+        let entries = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+        let decoder = JSONDecoder()
+        return entries.sorted { $0.lastPathComponent > $1.lastPathComponent }.compactMap { url in
+            let id = url.lastPathComponent
+            guard validBackupID(id),
+                  let data = try? Data(contentsOf: url.appendingPathComponent("backup-manifest.json")),
+                  let backup = try? decoder.decode(HSRBackup.self, from: data),
+                  backup.id == id else { return nil }
+            return backup
+        }
+    }
+
+    private static func inspect(_ product: HSRProduct, backups: [HSRBackup]) -> HSRInspection {
         let version = (try? String(contentsOf: product.config, encoding: .utf8))?
             .split(separator: "\n")
             .first { $0.hasPrefix("\"ProductVersion\"") }?
             .split(separator: "\"")
             .dropFirst(2).first.map(String.init)
-        let backup = (try? FileManager.default.contentsOfDirectory(at: backupRoot, includingPropertiesForKeys: nil))?
-            .sorted { $0.lastPathComponent > $1.lastPathComponent }
-            .compactMap { url -> HSRBackup? in
-                let id = url.lastPathComponent
-                guard validBackupID(id),
-                      let data = try? Data(contentsOf: url.appendingPathComponent("backup-manifest.json")),
-                      let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                      object["mode"] as? String == "copy",
-                      object["product"] as? String == product.rawValue,
-                      object["backup_id"] as? String == id,
-                      object["target_app"] as? String == product.target.path else { return nil }
-                return HSRBackup(id: id, product: product, target: product.target)
-            }.first
+        let backup = backups.first { $0.product == product && $0.isManagedCopy }
         let targetExists = FileManager.default.fileExists(atPath: product.target.path)
             || (try? FileManager.default.destinationOfSymbolicLink(atPath: product.target.path)) != nil
         return HSRInspection(version: version,
@@ -101,7 +116,7 @@ private final class HSRMediaPatchModel: ObservableObject {
                              backup: backup)
     }
 
-    private static func validBackupID(_ id: String) -> Bool {
+    private nonisolated static func validBackupID(_ id: String) -> Bool {
         backupIDPattern.firstMatch(in: id, range: NSRange(id.startIndex..., in: id)) != nil
     }
 
@@ -170,7 +185,8 @@ private final class HSRMediaPatchModel: ObservableObject {
     }
 
     private static func runDiagnosis(package: URL, logDirectory: URL) async throws {
-        let result = try await Task.detached(priority: .userInitiated) { () throws -> Int32 in
+        let directory = backupRoot
+        try await Task.detached(priority: .userInitiated) {
             let stage = FileManager.default.temporaryDirectory.appendingPathComponent("HSRMediaPatch-\(UUID().uuidString)")
             try FileManager.default.createDirectory(at: stage, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: stage) }
@@ -198,9 +214,26 @@ private final class HSRMediaPatchModel: ObservableObject {
             process.standardError = stream
             try process.run()
             process.waitUntilExit()
-            return process.terminationStatus
+            guard process.terminationStatus == 0 else {
+                throw NSError(domain: "HSRMediaPatch", code: Int(process.terminationStatus))
+            }
+            try fillMissingBackupList(in: output, backupDirectory: directory)
         }.value
-        guard result == 0 else { throw NSError(domain: "HSRMediaPatch", code: Int(result)) }
+    }
+
+    // In v1.2.0, grep -q can close the pipe after the first backup. With pipefail
+    // the script then reports an empty list. Leave complete reports untouched.
+    private nonisolated static func fillMissingBackupList(in log: URL, backupDirectory: URL) throws {
+        let report = try String(contentsOf: log, encoding: .utf8)
+        let emptySection = "\n安装备份\n  无\n"
+        guard report.hasSuffix(emptySection) else { return }
+        let backups = readBackups(in: backupDirectory)
+        guard !backups.isEmpty else { return }
+        let lines = backups.reversed().map {
+            "  \($0.id)  \($0.product.rawValue) \($0.version ?? "-")  \($0.mode)  \($0.targetPath)"
+        }
+        let corrected = report.dropLast(emptySection.count) + "\n安装备份\n" + lines.joined(separator: "\n") + "\n"
+        try String(corrected).write(to: log, atomically: true, encoding: .utf8)
     }
 
     private static func runAuthorized(package: URL, action: Action, product: HSRProduct, backupID: String?) async throws {
