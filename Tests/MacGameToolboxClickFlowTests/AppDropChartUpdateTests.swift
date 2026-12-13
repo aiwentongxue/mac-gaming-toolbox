@@ -10,7 +10,7 @@ import AppDropCore
         let old = defaults.object(forKey: AppLanguage.preferenceKey)
         defer { if let old { defaults.set(old, forKey: AppLanguage.preferenceKey) } else { defaults.removeObject(forKey: AppLanguage.preferenceKey) } }
         let expected = ["https://b23.tv/JKMB60l", "https://b23.tv/8HWU3AQ", "https://b23.tv/T436Fv7", "https://b23.tv/h1XPWtM"]
-        let original = ["https://b23.tv/pEOGX4P", "https://b23.tv/RiWoTPB", "https://b23.tv/V5xIKy4", "https://b23.tv/8l2dLbN", "https://b23.tv/l6ctHlr", "https://b23.tv/OZ5wkvd", "https://b23.tv/B8Fb50K", "https://b23.tv/HTFJ478", "https://b23.tv/1UfRohG", "https://b23.tv/dV7YBJQ", "https://youtube.com/channel/UC0TgypOLHt2fXboVw34SKVQ"]
+        let original = ["https://b23.tv/pEOGX4P", "https://b23.tv/RiWoTPB", "https://b23.tv/V5xIKy4", "https://b23.tv/8l2dLbN", "https://b23.tv/l6ctHlr", "https://b23.tv/rQPbRDD", "https://b23.tv/B8Fb50K", "https://b23.tv/HTFJ478", "https://b23.tv/1UfRohG", "https://b23.tv/dV7YBJQ", "https://youtube.com/channel/UC0TgypOLHt2fXboVw34SKVQ"]
         for language in [AppLanguage.Preference.simplifiedChinese, .english] {
             defaults.set(language.rawValue, forKey: AppLanguage.preferenceKey)
             let all = TutorialItem.all

@@ -92,9 +92,9 @@ final class MacGameToolboxApplicationDelegate: NSObject, NSApplicationDelegate, 
             }
             return
         }
-        guard UpdateCheckPreference.isEnabled else { return }
-
         Task {
+            await InstallationGuide.shared.presentIfNeeded()
+            guard UpdateCheckPreference.isEnabled else { return }
             guard case let .available(release) = await GitHubReleaseChecker.check() else {
                 return
             }
@@ -196,7 +196,7 @@ enum GitHubReleaseChecker {
     private static let releasesAtomURL = URL(string: "https://github.com/aiwentongxue/mac-gaming-toolbox/releases.atom")!
 
     static var currentVersion: String {
-        (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "4.0.10"
+        (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "4.0.11"
     }
 
     static func check(

@@ -16,6 +16,32 @@ enum RunningProcessLoadState: Equatable {
 @MainActor
 final class AppModel: ObservableObject {
     @Published var status = TaskStatus()
+    @Published private(set) var helperState: HelperState = .unchecked
+    @Published private(set) var repairingHelper = false
+    @Published private(set) var repairResult: TaskStatus?
+    var needsInstallation: Bool {
+        Bundle.main.bundleURL.standardizedFileURL.path != HelperIdentity.expectedAppPath
+    }
+
+    var helperStatusText: String {
+        switch helperState {
+        case .unchecked: return tr("尚未检查辅助服务", "Helper not checked yet")
+        case .checking: return tr("正在检查辅助服务", "Checking helper")
+        case .installing: return tr("正在安装辅助服务", "Installing helper")
+        case .repairing: return tr("正在修复核心功能", "Repairing core features")
+        case .healthy: return tr("辅助服务运行正常", "Helper is healthy")
+        case .cancelled: return toolboxMessage(ToolboxError.authorizationCancelled)
+        case .issue(let issue): return toolboxMessage(ToolboxError.installation(issue))
+        }
+    }
+
+    func refreshHelperStatus() async {
+        let previous = helperState
+        guard !repairingHelper, ![.checking, .installing, .repairing].contains(previous) else { return }
+        let state = await privileged.readOnlyStatus()
+        if !Task.isCancelled, !repairingHelper, helperState == previous { helperState = state }
+    }
+
     @Published var configuration = AppConfiguration()
     @Published var disks: [DiskVolume] = []
     @Published var activeDiskID: String?
@@ -59,6 +85,7 @@ final class AppModel: ObservableObject {
     private let crossOverBottleService: CrossOverBottleService
     private let diagnosticsService = DiagnosticsService()
     private var hoyoTask: Task<Void, Never>?
+    private var staleHostsCleanup: Task<Void, Never>?
     private var automaticMountTask: Task<Void, Never>?
     private var didLaunch = false
     private let mountDirectoryCreator: (@MainActor (String) async throws -> Void)?
@@ -78,14 +105,28 @@ final class AppModel: ObservableObject {
     func launch() {
         guard !didLaunch else { return }
         didLaunch = true
+        Task { [privileged, weak self] in
+            await privileged.observe { [weak self] state in
+                self?.helperState = state
+                if self?.repairingHelper == true, state == .repairing {
+                    self?.status.phase = .awaitingAuthorization
+                }
+            }
+        }
         DiagnosticFileLogger.write("App launched, version \(GitHubReleaseChecker.currentVersion)")
         Task {
             do {
                 configuration = try await configurationStore.load()
             } catch { report(error) }
             metalHUDEnabled = await gamingService.metalHUDEnabled()
-            if (try? String(contentsOfFile: "/etc/hosts", encoding: .utf8))?.contains("# BEGIN MAC GAME TOOLBOX HOYO") == true {
-                await gamingService.cleanStaleHoYoEntries()
+            if !needsInstallation, hoyoTask == nil,
+               (try? String(contentsOfFile: "/etc/hosts", encoding: .utf8))?.contains(HostsFileEditor.markerStart) == true {
+                staleHostsCleanup = Task { [privileged] in
+                    do { try await privileged.restoreManagedHostsWithoutAuthorization() }
+                    catch { DiagnosticFileLogger.write("Stale managed hosts cleanup deferred: \(error)") }
+                }
+                await staleHostsCleanup?.value
+                staleHostsCleanup = nil
             }
             startAutomaticMountMonitoring()
         }
@@ -470,8 +511,16 @@ final class AppModel: ObservableObject {
         isHoYoAssistantRunning = true
         status = TaskStatus(phase: .awaitingAuthorization, message: tr("正在启用系统辅助服务", "Enabling system helper"), progress: 0, log: [])
         hoyoTask = Task {
+            defer { finishHoYoTask() }
+            var shouldRestore = false
+            var addingToCleanHosts = false
             do {
+                await staleHostsCleanup?.value
+                try Task.checkCancellation()
+                addingToCleanHosts = (try? String(contentsOfFile: "/etc/hosts", encoding: .utf8))?.contains(HostsFileEditor.markerStart) == false
                 try await gamingService.beginHoYoLaunch()
+                addingToCleanHosts = false
+                shouldRestore = true
                 status.phase = .running
                 status.log.append(tr("已写入临时 hosts，等待 \(waitSeconds) 秒", "Temporary hosts applied; waiting \(waitSeconds) seconds"))
                 for remaining in stride(from: waitSeconds, through: 1, by: -1) {
@@ -483,7 +532,8 @@ final class AppModel: ObservableObject {
 
                 try Task.checkCancellation()
                 guard !doesNotRaisePriority else {
-                    try await gamingService.finishHoYoLaunch()
+                    shouldRestore = false
+                    try await restoreHoYoHosts()
                     status = TaskStatus(
                         phase: .succeeded,
                         message: tr("倒计时结束，未提升 Wine 进程优先级并已恢复 hosts", "Countdown complete; Wine process priority was unchanged and hosts were restored"),
@@ -503,23 +553,44 @@ final class AppModel: ObservableObject {
 
                 status.phase = .awaitingAuthorization
                 try await privileged.perform(.renice(processes.map(\.pid), -20))
-                try await gamingService.finishHoYoLaunch()
+                shouldRestore = false
+                try await restoreHoYoHosts()
                 status = TaskStatus(
                     phase: .succeeded,
                     message: tr("已优化 \(processes.count) 个进程并恢复 hosts", "Updated \(processes.count) processes and restored hosts"),
                     progress: 1,
                     log: status.log
                 )
-            } catch is CancellationError {
-                try? await gamingService.finishHoYoLaunch()
-                status = TaskStatus(phase: .cancelled, message: tr("已取消并恢复 hosts", "Cancelled and restored hosts"))
             } catch {
-                try? await gamingService.finishHoYoLaunch()
-                report(error)
+                let primaryError = error
+                // A rejected authorization has not written hosts. Never trigger a second
+                // prompt, or replay a removal whose reply may have been lost.
+                if addingToCleanHosts, (primaryError as? ToolboxError) != .authorizationCancelled,
+                   (try? String(contentsOfFile: "/etc/hosts", encoding: .utf8))?.contains(HostsFileEditor.markerStart) == true {
+                    shouldRestore = true
+                }
+                if shouldRestore {
+                    do { try await restoreHoYoHosts() }
+                    catch {
+                        report(error)
+                        return
+                    }
+                }
+                if primaryError is CancellationError {
+                    status = TaskStatus(phase: .cancelled, message: tr("已取消并恢复 hosts", "Cancelled and restored hosts"))
+                } else { report(primaryError) }
             }
-            hoyoTask = nil
-            isHoYoAssistantRunning = false
         }
+    }
+
+    private func restoreHoYoHosts() async throws {
+        // Cleanup must survive cancellation of the countdown itself.
+        try await Task { try await privileged.restoreManagedHostsWithoutAuthorization() }.value
+    }
+
+    private func finishHoYoTask() {
+        hoyoTask = nil
+        isHoYoAssistantRunning = false
     }
 
     func cancelHoYoAssistant() { hoyoTask?.cancel() }
@@ -610,7 +681,7 @@ final class AppModel: ObservableObject {
                 await finishDiskOperation(result)
             } catch {
                 automaticRestoreNotBefore = Date().addingTimeInterval(30)
-                diskOperationResult = .rejected(requests.map(\.volume), message: error.localizedDescription)
+                diskOperationResult = .rejected(requests.map(\.volume), message: toolboxMessage(error))
                 report(error)
             }
         }
@@ -817,19 +888,26 @@ final class AppModel: ObservableObject {
     }
 
     func repairCoreFeatures() {
-        runTask(tr("正在修复核心功能", "Repairing core features")) {
-            self.status.phase = .awaitingAuthorization
-            try await Self.runCoreFeatureRepairScript()
-            return tr("核心功能已修复", "Core features repaired")
+        guard !repairingHelper else { return }
+        repairingHelper = true
+        repairResult = nil
+        status = TaskStatus(phase: .running, message: tr("正在检查辅助服务", "Checking helper"))
+        Task {
+            defer { repairingHelper = false }
+            do {
+                let repaired = try await privileged.repair()
+                let message = repaired ? tr("核心功能已修复", "Core features repaired")
+                    : tr("辅助服务运行正常", "Helper is healthy")
+                status = TaskStatus(phase: .succeeded, message: message, progress: 1)
+            } catch { report(error) }
+            repairResult = status
         }
     }
 
     func exportDiagnostics(to destination: URL) {
         let currentStatus = status
         let currentConfiguration = configuration
-        let helperStatus = privileged.diagnosticStatus()
         status = TaskStatus(phase: .running, message: tr("正在收集诊断日志", "Collecting diagnostics"))
-        DiagnosticFileLogger.write("Diagnostics export started: \(destination.path)")
         do {
             try (tr("诊断日志正在收集，请稍候…", "Diagnostics collection in progress…") + "\n").write(to: destination, atomically: true, encoding: .utf8)
         } catch {
@@ -837,11 +915,11 @@ final class AppModel: ObservableObject {
             return
         }
         Task {
+            let helperStatus = await privileged.diagnosticStatus()
             let diagnosticsText = await diagnosticsService.collect(taskStatus: currentStatus, helperStatus: helperStatus, configuration: currentConfiguration)
             do {
                 try diagnosticsText.write(to: destination, atomically: true, encoding: .utf8)
                 status = TaskStatus(phase: .succeeded, message: tr("诊断日志已导出：\(destination.path)", "Diagnostics exported: \(destination.path)"))
-                DiagnosticFileLogger.write("Diagnostics exported: \(destination.path)")
                 NSWorkspace.shared.activateFileViewerSelecting([destination])
             } catch { report(error) }
         }
@@ -851,43 +929,6 @@ final class AppModel: ObservableObject {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyyMMdd-HHmmss"
         return formatter.string(from: Date())
-    }
-
-    private static func runCoreFeatureRepairScript() async throws {
-        let helper = Bundle.main.bundleURL.appendingPathComponent("Contents/Library/LaunchServices/MacGameToolboxPrivilegedHelper")
-        let quotedHelper = "'" + helper.path.replacingOccurrences(of: "'", with: "'\\''") + "'"
-        let quotedApp = "'" + Bundle.main.bundleURL.path.replacingOccurrences(of: "'", with: "'\\''") + "'"
-        // Reinstall from the current bundle. The installer starts v10 before
-        // retiring older services, including when v10 has never been installed.
-        let shellScript = "set -e\n\(quotedHelper) --install \(quotedApp)"
-        let appleScript = """
-        on run argv
-            do shell script item 1 of argv with administrator privileges
-        end run
-        """
-
-        let result: (Int32, String, String) = try await Task.detached(priority: .userInitiated) {
-            let process = Process()
-            let outputPipe = Pipe()
-            let errorPipe = Pipe()
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-            process.arguments = ["-e", appleScript, "--", shellScript]
-            process.standardOutput = outputPipe
-            process.standardError = errorPipe
-            try process.run()
-            process.waitUntilExit()
-            let output = String(decoding: outputPipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            let error = String(decoding: errorPipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            return (process.terminationStatus, output, error)
-        }.value
-
-        guard result.0 == 0 else {
-            if result.2.contains("(-128)") { throw ToolboxError.authorizationCancelled }
-            let message = result.2.isEmpty ? result.1 : result.2
-            throw ToolboxError.commandFailed(message.isEmpty ? tr("核心功能修复失败", "Core feature repair failed") : message)
-        }
     }
 
     private func startAutomaticMountMonitoring() {
@@ -1025,7 +1066,8 @@ final class AppModel: ObservableObject {
     }
 
     private func report(_ error: Error) {
-        status = TaskStatus(phase: error is CancellationError ? .cancelled : .failed, message: error.localizedDescription)
+        let cancelled = error is CancellationError || (error as? ToolboxError) == .authorizationCancelled
+        status = TaskStatus(phase: cancelled ? .cancelled : .failed, message: toolboxMessage(error))
         DiagnosticFileLogger.write("Task failed: \(error.localizedDescription)")
     }
 }

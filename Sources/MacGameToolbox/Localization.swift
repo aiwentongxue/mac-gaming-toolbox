@@ -92,6 +92,9 @@ enum AppLanguage {
             // `currentLanguage` never returns .system, but keep this case future-safe.
             return english
         default:
+            if let current = helperTranslations[chinese]?[language]
+                ?? installationTranslations[chinese]?[language]
+                ?? version411Translations[chinese]?[language] { return current }
             return translations[chinese]?[language]
                 ?? diskTranslations[chinese]?[language]
                 ?? additionalTranslations[chinese]?[language]
@@ -658,5 +661,27 @@ private extension AppLanguage {
         "组合宏可单独选择 OJD 或 XInput 输出，支持实体手柄混合输入，并兼容旧宏": [.traditionalChinese: "組合宏可單獨選擇 OJD 或 XInput 輸出，支持實體手柄混合輸入，併兼容舊宏", .japanese: "組み合わせマクロごとに OJD または XInput 出力を選択可能。物理コントローラー入力との混合と旧マクロの読み込みにも対応", .korean: "결합 매크로별로 OJD 또는 XInput 출력을 선택하고 물리 컨트롤러 입력을 혼합하며 이전 매크로도 열 수 있음", .german: "Kombinierte Makros wählen OJD oder XInput einzeln, mischen physische Controller-Eingaben und öffnen ältere Makros", .french: "Chaque macro combinée choisit OJD ou XInput, mélange les entrées d’une manette physique et reste compatible avec les anciennes macros", .spanish: "Cada macro combinada puede elegir OJD o XInput, mezclar la entrada de un mando físico y abrir macros anteriores", .portuguese: "Cada macro combinada pode escolher OJD ou XInput, misturar a entrada de um controle físico e abrir macros antigos"],
         "HoYoGames 启动帮助新增 HSR 过场动画黑屏修复，可安装、打开和恢复 CrossOver 安全副本": [.traditionalChinese: "HoYoGames 啓動幫助新增 HSR 過場動畫黑屏修復，可安裝、打開和恢復 CrossOver 安全副本", .japanese: "HoYoGames 起動アシスタントに HSR カットシーンの黒画面修正を追加。CrossOver の安全なコピーをインストール、起動、復元可能", .korean: "HoYoGames 실행 도우미에 HSR 컷신 검은 화면 수정을 추가하여 CrossOver 안전 복사본 설치, 실행 및 복원 지원", .german: "HSR-Fix für schwarze Zwischensequenzen im HoYoGames-Startassistenten: sichere CrossOver-Kopie installieren, öffnen und wiederherstellen", .french: "Correction des cinématiques noires de HSR dans l’assistant HoYoGames : installer, ouvrir et restaurer une copie sécurisée de CrossOver", .spanish: "Solución de escenas negras de HSR en el asistente HoYoGames: instalar, abrir y restaurar una copia segura de CrossOver", .portuguese: "Correção das cenas pretas de HSR no assistente HoYoGames: instalar, abrir e restaurar uma cópia segura do CrossOver"],
         "新功能与操作状态支持九种语言，HSR 修复补丁随应用内置": [.traditionalChinese: "新功能與操作狀態支持九種語言，HSR 修復補丁隨應用內置", .japanese: "新機能と操作状態を 9 言語に対応。HSR 修正パッチをアプリに同梱", .korean: "새 기능과 작업 상태를 9개 언어로 제공하고 HSR 수정 패치를 앱에 포함", .german: "Neue Funktionen und Statusmeldungen in neun Sprachen; HSR-Patch ist in der App enthalten", .french: "Nouvelles fonctions et états disponibles en neuf langues ; le correctif HSR est inclus dans l’application", .spanish: "Nuevas funciones y estados disponibles en nueve idiomas; el parche de HSR está incluido en la app", .portuguese: "Novas funções e estados disponíveis em nove idiomas; o patch de HSR está incluído no app"],
+    ]
+}
+
+func toolboxMessage(_ error: Error) -> String {
+    switch error as? ToolboxError {
+    case .installation(let issue): return tr(issue.chinese, issue.english)
+    case .authorizationCancelled: return tr("已取消管理员授权", "Administrator authorization cancelled")
+    case .deviceToolMissing:
+        return tr("iOS 设备功能需要完整的 Xcode。请在 Xcode 设置的位置中选择命令行工具。", "iOS device tools require the full Xcode app. Select Command Line Tools in Xcode Settings > Locations.")
+    default: return error.localizedDescription
+    }
+}
+
+private extension AppLanguage {
+    static let version411Translations: [String: [Preference: String]] = [
+        "尚未检查辅助服务": [.traditionalChinese: "尚未檢查輔助服務", .japanese: "ヘルパーは未確認です", .korean: "도우미를 아직 확인하지 않았습니다", .german: "Hilfsdienst noch nicht geprüft", .french: "Service auxiliaire non vérifié", .spanish: "Servicio auxiliar sin comprobar", .portuguese: "Serviço auxiliar ainda não verificado"],
+        "正在检查辅助服务": [.traditionalChinese: "正在檢查輔助服務", .japanese: "ヘルパーを確認中", .korean: "도우미 확인 중", .german: "Hilfsdienst wird geprüft", .french: "Vérification du service auxiliaire", .spanish: "Comprobando el servicio auxiliar", .portuguese: "Verificando o serviço auxiliar"],
+        "正在安装辅助服务": [.traditionalChinese: "正在安裝輔助服務", .japanese: "ヘルパーをインストール中", .korean: "도우미 설치 중", .german: "Hilfsdienst wird installiert", .french: "Installation du service auxiliaire", .spanish: "Instalando el servicio auxiliar", .portuguese: "Instalando o serviço auxiliar"],
+        "辅助服务运行正常": [.traditionalChinese: "輔助服務運作正常", .japanese: "ヘルパーは正常に動作しています", .korean: "도우미가 정상적으로 작동합니다", .german: "Der Hilfsdienst funktioniert ordnungsgemäß", .french: "Le service auxiliaire fonctionne correctement", .spanish: "El servicio auxiliar funciona correctamente", .portuguese: "O serviço auxiliar está funcionando corretamente"],
+        "从安装镜像或其他位置运行时，可按提示安装到系统“应用程序”文件夹。": [.traditionalChinese: "從安裝映像檔或其他位置執行時，可依提示安裝到系統的「應用程式」資料夾。", .japanese: "ディスクイメージなどから起動すると、システムの「アプリケーション」フォルダへのインストールが案内されます。", .korean: "디스크 이미지 등에서 실행하면 시스템 응용 프로그램 폴더에 설치하는 방법을 안내합니다.", .german: "Beim Start aus einem Image oder einem anderen Ordner wird die Installation im Ordner „Programme“ angeboten.", .french: "Au lancement depuis une image disque ou un autre dossier, un guide propose l’installation dans le dossier Applications du système.", .spanish: "Al abrir la app desde una imagen de disco u otra ubicación, se ofrece instalarla en la carpeta Aplicaciones del sistema.", .portuguese: "Ao abrir o app de uma imagem de disco ou outro local, um guia oferece a instalação na pasta Aplicativos do sistema."],
+        "修复核心功能前先检查安装状态，修复后验证辅助服务是否正常响应，减少重复授权。": [.traditionalChinese: "修復核心功能前先檢查安裝狀態，修復後確認輔助服務是否正常回應，減少重複授權。", .japanese: "修復前にインストール状態を調べ、修復後にヘルパーの応答を確認します。繰り返し認証を求められることが減ります。", .korean: "핵심 기능 복구 전 설치 상태와 복구 후 도우미 응답을 확인하고 반복 인증을 줄였습니다.", .german: "Vor der Reparatur wird die Installation geprüft, danach die Antwort des Hilfsdienstes. Wiederholte Autorisierungen werden reduziert.", .french: "La réparation vérifie l’installation avant toute action, puis la réponse du service auxiliaire. Les demandes d’autorisation répétées sont réduites.", .spanish: "La reparación comprueba la instalación antes de actuar y la respuesta del servicio auxiliar al terminar. Se reducen las solicitudes de autorización repetidas.", .portuguese: "O reparo verifica a instalação antes de agir e a resposta do serviço auxiliar ao terminar. Há menos solicitações repetidas de autorização."],
+        "诊断日志新增安装和服务状态，隐藏敏感信息。iOS MetalHUD 缺少 Xcode 工具时会提示解决方法。": [.traditionalChinese: "診斷記錄新增安裝與服務狀態，並隱藏敏感資訊。iOS MetalHUD 缺少 Xcode 工具時會提示解決方式。", .japanese: "診断ログにインストールとサービスの状態を追加し、機密情報を非表示にしました。iOS MetalHUD で Xcode ツールが見つからない場合に対処法を表示します。", .korean: "진단 로그에 설치 및 서비스 상태를 추가하고 민감한 정보를 숨깁니다. iOS MetalHUD에 Xcode 도구가 없을 때 해결 방법을 표시합니다.", .german: "Die Diagnose zeigt Installations- und Dienststatus und blendet sensible Daten aus. iOS MetalHUD bietet Hilfe bei fehlenden Xcode-Werkzeugen.", .french: "Les diagnostics indiquent l’état de l’installation et du service et masquent les données sensibles. MetalHUD pour iOS indique comment obtenir les outils Xcode manquants.", .spanish: "El diagnóstico incluye el estado de instalación y servicio y oculta los datos sensibles. MetalHUD para iOS ofrece ayuda si faltan las herramientas de Xcode.", .portuguese: "O diagnóstico inclui o estado da instalação e do serviço e oculta dados confidenciais. O MetalHUD para iOS orienta sobre as ferramentas ausentes do Xcode."]
     ]
 }

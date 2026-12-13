@@ -28,6 +28,17 @@ public struct ProcessCommandRunner: CommandRunning {
     public init() {}
 
     public func run(_ executable: String, arguments: [String]) async throws -> CommandResult {
+        let result: CommandResult
+        do { result = try await runCapturing(executable, arguments: arguments) }
+        catch { throw ToolboxError.commandFailed(error.localizedDescription) }
+        guard result.exitCode == 0 else {
+            throw ToolboxError.commandFailed(result.errorString.isEmpty ? "Command failed (\(result.exitCode))" : result.errorString)
+        }
+        return result
+    }
+
+    /// Retain exit status and both channels for commands whose failures need classification.
+    public func runCapturing(_ executable: String, arguments: [String]) async throws -> CommandResult {
         try await Task.detached(priority: .userInitiated) {
             let process = Process()
             let output = Pipe()
@@ -36,11 +47,7 @@ public struct ProcessCommandRunner: CommandRunning {
             process.arguments = arguments
             process.standardOutput = output
             process.standardError = error
-            do {
-                try process.run()
-            } catch {
-                throw ToolboxError.commandFailed(error.localizedDescription)
-            }
+            try process.run()
             // Drain both pipes while the child is running. Waiting first can
             // deadlock as soon as either pipe exceeds the kernel pipe buffer.
             let outputCollector = PipeDataCollector()
@@ -65,9 +72,6 @@ public struct ProcessCommandRunner: CommandRunning {
                 standardOutput: outputCollector.data,
                 standardError: errorCollector.data
             )
-            guard result.exitCode == 0 else {
-                throw ToolboxError.commandFailed(result.errorString.isEmpty ? "Command failed (\(result.exitCode))" : result.errorString)
-            }
             return result
         }.value
     }

@@ -13,9 +13,16 @@ APP="$1"
 DMG="$2"
 HELPER="$APP/Contents/Library/LaunchServices/MacGameToolboxPrivilegedHelper"
 
+APPDROP="$APP/Contents/Library/LoginItems/AppDropHelper.app"
+test -x "$HELPER"
+test -x "$APPDROP/Contents/MacOS/AppDropHelper"
 xattr -cr "$APP"
 xattr -d com.apple.FinderInfo "$APP" 2>/dev/null || true
 xattr -d 'com.apple.fileprovider.fpfs#P' "$APP" 2>/dev/null || true
+while IFS= read -r -d '' bundle; do
+  codesign --force --options runtime --timestamp --sign "$DEVELOPER_ID_APPLICATION" "$bundle"
+done < <(find "$APP" -depth -type d -name '*.bundle' -print0)
+codesign --force --options runtime --timestamp --identifier com.iven.macgametoolbox.appdrop.helper --sign "$DEVELOPER_ID_APPLICATION" "$APPDROP"
 codesign --force --options runtime --timestamp --identifier com.iven.macgametoolbox.helper --sign "$DEVELOPER_ID_APPLICATION" "$HELPER"
 for attempt in 1 2 3 4 5; do
   xattr -d com.apple.FinderInfo "$APP" 2>/dev/null || true
@@ -26,7 +33,9 @@ for attempt in 1 2 3 4 5; do
 done
 xattr -d com.apple.FinderInfo "$APP" 2>/dev/null || true
 xattr -d 'com.apple.fileprovider.fpfs#P' "$APP" 2>/dev/null || true
-codesign --verify --deep --strict --verbose=2 "$APP"
+for component in "$APPDROP" "$HELPER" "$APP"; do
+  codesign --verify --deep --strict --all-architectures -R='anchor apple generic and certificate leaf[subject.OU] = "HP5WBFL9G3"' "$component"
+done
 "$(dirname "$0")/package-dmg.sh" "$APP" "$DMG"
 codesign --force --timestamp --sign "$DEVELOPER_ID_APPLICATION" "$DMG"
 xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY_KEYCHAIN_PROFILE" --wait

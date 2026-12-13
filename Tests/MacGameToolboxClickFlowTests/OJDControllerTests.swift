@@ -1,7 +1,11 @@
 @preconcurrency import GameController
 import Foundation
 import XCTest
+#if SWIFT_PACKAGE
 @testable import MacGameToolboxClickFlow
+#else
+@testable import Mac_游戏工具箱
+#endif
 
 final class OJDControllerTests: XCTestCase {
     func testLegacyMacroMigratesAndNewModeSurvivesExchange() throws {

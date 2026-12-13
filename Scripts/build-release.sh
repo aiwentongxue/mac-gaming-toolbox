@@ -20,9 +20,15 @@ HELPER="$APP/Contents/Library/LaunchServices/MacGameToolboxPrivilegedHelper"
 APPDROP_HELPER_APP="$APP/Contents/Library/LoginItems/AppDropHelper.app"
 APPDROP_HELPER="$APPDROP_HELPER_APP/Contents/MacOS/AppDropHelper"
 SIGN_IDENTITY="${CODE_SIGN_IDENTITY:-Apple Development}"
-if ! security find-identity -v -p codesigning | grep -Fq "$SIGN_IDENTITY"; then
-  SIGN_IDENTITY="-"
+if [[ "$SIGN_IDENTITY" == "-" ]] || ! security find-identity -v -p codesigning | grep -F "$SIGN_IDENTITY" >/dev/null; then
+  echo "A release needs a valid signing identity. For unsigned development use swift build." >&2
+  exit 1
 fi
+for binary in "$APP/Contents/MacOS/Mac 游戏工具箱" "$HELPER" "$APPDROP_HELPER"; do
+  test -x "$binary"
+  lipo "$binary" -verify_arch arm64
+  lipo "$binary" -verify_arch x86_64
+done
 xattr -cr "$APP"
 xattr -d com.apple.FinderInfo "$APP" 2>/dev/null || true
 xattr -d 'com.apple.fileprovider.fpfs#P' "$APP" 2>/dev/null || true
@@ -45,5 +51,8 @@ for attempt in 1 2 3 4 5; do
   if codesign --verify --deep --strict --verbose=2 "$APP"; then break; fi
   [[ "$attempt" == 5 ]] && exit 1
   sleep 0.2
+done
+for component in "$APP" "$HELPER" "$APPDROP_HELPER_APP"; do
+  codesign --verify --strict --all-architectures -R='anchor apple generic and certificate leaf[subject.OU] = "HP5WBFL9G3"' "$component"
 done
 echo "$APP"

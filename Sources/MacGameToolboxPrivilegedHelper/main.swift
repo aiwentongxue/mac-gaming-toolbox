@@ -6,21 +6,17 @@ import MacGameToolboxCore
 import Security
 import OSLog
 
-private let serviceName = "com.iven.macgametoolbox.helper.v11"
-private let installedHelperPath = "/Library/PrivilegedHelperTools/\(serviceName)"
-private let installedPlistPath = "/Library/LaunchDaemons/\(serviceName).plist"
-private let requirementPath = "\(installedHelperPath).requirement"
-private let expectedAppPath = "/Applications/Mac 游戏工具箱.app"
+private let installation = HelperInstallation()
+private typealias InstallFailure = HelperInstallation.Failure
 private let logger = Logger(subsystem: "com.iven.macgametoolbox", category: "PrivilegedHelper")
 
 enum HelperError: LocalizedError {
-    case notRoot, invalidClient, invalidArguments, invalidPath, invalidProcess, commandFailed(String)
+    case notRoot, invalidClient, invalidArguments, invalidProcess, commandFailed(String)
     var errorDescription: String? {
         switch self {
         case .notRoot: "Helper is not running as root"
         case .invalidClient: "Untrusted XPC client"
         case .invalidArguments: "Invalid privileged operation arguments"
-        case .invalidPath: "Invalid directory path"
         case .invalidProcess: "Invalid or missing process"
         case .commandFailed(let message): message
         }
@@ -28,15 +24,18 @@ enum HelperError: LocalizedError {
 }
 
 final class HelperService: NSObject, PrivilegedHelperXPCProtocol {
+    private let lock = NSLock()
+    private var acknowledgedID: UUID?
+
     func perform(request: Data, withReply reply: @escaping (Bool, String?) -> Void) {
         do {
             guard geteuid() == 0 else { throw HelperError.notRoot }
             let request = try JSONDecoder().decode(PrivilegedRequest.self, from: request)
-            logger.info("Received request: \(String(describing: request), privacy: .public)")
-            try performValidated(request)
-            reply(true, nil)
+            // Avoid logging payloads such as file paths, hostnames and process lists.
+            let response = try lock.withLock { try performValidated(request) }
+            reply(true, response)
         } catch {
-            logger.error("Request failed: \(error.localizedDescription, privacy: .public)")
+            logger.error("Request failed: \(error.localizedDescription, privacy: .private)")
             reply(false, error.localizedDescription)
         }
     }
@@ -48,25 +47,36 @@ final class HelperService: NSObject, PrivilegedHelperXPCProtocol {
             let result = try SystemCacheCleanup.clear(entries)
             reply(try JSONEncoder().encode(result), nil)
         } catch {
-            logger.error("Cache cleanup request failed: \(error.localizedDescription, privacy: .public)")
+            logger.error("Cache cleanup request failed: \(error.localizedDescription, privacy: .private)")
             reply(nil, error.localizedDescription)
         }
     }
 
-    private func performValidated(_ request: PrivilegedRequest) throws {
+    private func performValidated(_ request: PrivilegedRequest) throws -> String? {
         switch request {
-        case .healthCheck: break
+        case .healthCheck:
+            try ToolboxTrust.validateCurrentHelper(at: URL(fileURLWithPath: HelperIdentity.installedHelperPath))
+            let id = try installation.pendingID()
+            let health = HelperHealth(version: HelperIdentity.version, serviceName: HelperIdentity.serviceName,
+                                      installationID: id)
+            let data = try JSONEncoder().encode(health)
+            acknowledgedID = id
+            return String(decoding: data, as: UTF8.self)
+        case .finalizeInstallation(let id):
+            guard acknowledgedID == id else { throw HelperError.invalidArguments }
+            try ToolboxTrust.validateCurrentHelper(at: URL(fileURLWithPath: HelperIdentity.installedHelperPath))
+            try installation.finalize(id, registration: registration())
+            acknowledgedID = nil
         case .addHoYoHosts: try rewriteHosts(addBlock: true)
         case .removeHoYoHosts: try rewriteHosts(addBlock: false)
         case .renice(let pids, let priority):
             guard !pids.isEmpty,
-                  pids.count <= 64,
+                  pids.count <= 64, pids.allSatisfy({ $0 > 1 }),
                   ProcessPriorityLevel(rawValue: priority) != nil else {
                 throw HelperError.invalidArguments
             }
             var updatedCount = 0
             for pid in pids {
-                guard pid > 1 else { throw HelperError.invalidArguments }
                 // Process scans are inherently racy; a short-lived Wine child may
                 // disappear before the helper handles the complete PID batch.
                 guard kill(pid, 0) == 0 else { continue }
@@ -84,14 +94,19 @@ final class HelperService: NSObject, PrivilegedHelperXPCProtocol {
             try run("/usr/sbin/scutil", ["--set", "LocalHostName", names.localHostName])
             try run("/usr/bin/dscacheutil", ["-flushcache"])
         case .createDirectory(let value):
-            let path = try validatedPath(value)
-            try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+            try PrivilegedDirectoryCreation.create(value)
         }
+        return nil
     }
 }
 
 final class ListenerDelegate: NSObject, NSXPCListenerDelegate {
     private let service = HelperService()
+    private let requirementText: String
+
+    init(requirementText: String) {
+        self.requirementText = requirementText
+    }
 
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
         guard trustedClient(connection) else {
@@ -112,22 +127,22 @@ final class ListenerDelegate: NSObject, NSXPCListenerDelegate {
         var staticCode: SecStaticCode?
         guard SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode else { return false }
 
-        let appURL = URL(fileURLWithPath: expectedAppPath)
-        guard appURL.pathExtension == "app",
+        let appURL = URL(fileURLWithPath: HelperIdentity.expectedAppPath)
+        guard appURL.resolvingSymlinksInPath().path == appURL.path,
               let appBundle = Bundle(url: appURL),
+              appBundle.bundleIdentifier == HelperIdentity.appIdentifier,
               let expectedExecutable = appBundle.executableURL?.standardizedFileURL else { return false }
         var clientURL: CFURL?
         guard SecCodeCopyPath(staticCode, [], &clientURL) == errSecSuccess,
               let clientPath = (clientURL as URL?)?.standardizedFileURL,
-              clientPath == appURL.standardizedFileURL || clientPath == expectedExecutable else { return false }
+              clientPath.path == appURL.path || clientPath.path == expectedExecutable.path else { return false }
 
         var information: CFDictionary?
         guard SecCodeCopySigningInformation(staticCode, SecCSFlags(rawValue: kSecCSSigningInformation), &information) == errSecSuccess,
               let dictionary = information as? [String: Any],
-              dictionary[kSecCodeInfoIdentifier as String] as? String == "com.iven.macgametoolbox" else { return false }
+              dictionary[kSecCodeInfoIdentifier as String] as? String == HelperIdentity.appIdentifier else { return false }
 
-        guard let requirementText = try? String(contentsOfFile: requirementPath, encoding: .utf8),
-              !requirementText.isEmpty else { return false }
+        guard (try? installation.validatedRequirement()) == requirementText else { return false }
         var requirement: SecRequirement?
         guard SecRequirementCreateWithString(requirementText as CFString, [], &requirement) == errSecSuccess,
               let requirement else { return false }
@@ -135,75 +150,92 @@ final class ListenerDelegate: NSObject, NSXPCListenerDelegate {
     }
 }
 
-func installPersistentHelper(for appPath: String) throws {
-    guard URL(fileURLWithPath: appPath).standardizedFileURL.path == expectedAppPath else { throw HelperError.invalidPath }
-    let appURL = URL(fileURLWithPath: expectedAppPath)
-    var appCode: SecStaticCode?
-    guard SecStaticCodeCreateWithPath(appURL as CFURL, [], &appCode) == errSecSuccess, let appCode,
-          SecStaticCodeCheckValidity(appCode, SecCSFlags(rawValue: kSecCSStrictValidate), nil) == errSecSuccess else {
-        throw HelperError.invalidClient
+private func installerSource() throws -> URL {
+    let path = CommandLine.arguments[0]
+    let url = URL(fileURLWithPath: path)
+    // Foundation may normalize /private/var to /var even when no link was traversed.
+    guard let resolved = realpath(path, nil) else { throw InstallFailure("path", "Missing installer") }
+    defer { free(resolved) }
+    guard String(cString: resolved) == path else {
+        throw InstallFailure("path", "Invalid installer path")
     }
-    var information: CFDictionary?
-    guard SecCodeCopySigningInformation(appCode, SecCSFlags(rawValue: kSecCSSigningInformation), &information) == errSecSuccess,
-          let dictionary = information as? [String: Any],
-          dictionary[kSecCodeInfoIdentifier as String] as? String == "com.iven.macgametoolbox" else {
-        throw HelperError.invalidClient
-    }
-    var requirement: SecRequirement?
-    var requirementText: CFString?
-    guard SecCodeCopyDesignatedRequirement(appCode, [], &requirement) == errSecSuccess, let requirement,
-          SecRequirementCopyString(requirement, [], &requirementText) == errSecSuccess,
-          let requirementText else { throw HelperError.invalidClient }
-
-    let fileManager = FileManager.default
-    try fileManager.createDirectory(atPath: "/Library/PrivilegedHelperTools", withIntermediateDirectories: true)
-    _ = try? run("/bin/launchctl", ["bootout", "system/\(serviceName)"])
-
-    guard let sourceURL = selfExecutableURL() else { throw HelperError.invalidPath }
-    if fileManager.fileExists(atPath: installedHelperPath) { try fileManager.removeItem(atPath: installedHelperPath) }
-    try fileManager.copyItem(at: sourceURL, to: URL(fileURLWithPath: installedHelperPath))
-    try fileManager.setAttributes([.posixPermissions: 0o755, .ownerAccountID: 0, .groupOwnerAccountID: 0], ofItemAtPath: installedHelperPath)
-
-    try (requirementText as String).write(toFile: requirementPath, atomically: true, encoding: .utf8)
-    try fileManager.setAttributes([.posixPermissions: 0o600, .ownerAccountID: 0, .groupOwnerAccountID: 0], ofItemAtPath: requirementPath)
-
-    let plist: [String: Any] = [
-        "Label": serviceName,
-        "ProgramArguments": [installedHelperPath],
-        "MachServices": [serviceName: true],
-        "RunAtLoad": true
-    ]
-    let plistData = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
-    try plistData.write(to: URL(fileURLWithPath: installedPlistPath), options: .atomic)
-    try fileManager.setAttributes([.posixPermissions: 0o644, .ownerAccountID: 0, .groupOwnerAccountID: 0], ofItemAtPath: installedPlistPath)
-    try run("/bin/launchctl", ["bootstrap", "system", installedPlistPath])
-
-    // Keep the previous helper installed until the new service is running.
-    for version in [8, 9, 10] {
-        let legacyName = "com.iven.macgametoolbox.helper.v\(version)"
-        _ = try? run("/bin/launchctl", ["bootout", "system/\(legacyName)"])
-        for path in ["/Library/LaunchDaemons/\(legacyName).plist",
-                     "/Library/PrivilegedHelperTools/\(legacyName)",
-                     "/Library/PrivilegedHelperTools/\(legacyName).requirement"] {
-            if fileManager.fileExists(atPath: path) { try? fileManager.removeItem(atPath: path) }
+    if path != HelperIdentity.embeddedURL.path {
+        let parent = url.deletingLastPathComponent()
+        var directory = stat()
+        var program = stat()
+        guard parent.deletingLastPathComponent().path == "/private/var/tmp",
+              parent.lastPathComponent.hasPrefix("com.iven.macgametoolbox."),
+              url.lastPathComponent == HelperIdentity.embeddedURL.lastPathComponent,
+              lstat(parent.path, &directory) == 0, directory.st_mode & S_IFMT == S_IFDIR,
+              directory.st_uid == 0, directory.st_gid == 0, directory.st_mode & 0o7777 == 0o700,
+              lstat(path, &program) == 0, program.st_mode & S_IFMT == S_IFREG, program.st_nlink == 1,
+              program.st_uid == 0, program.st_gid == 0, program.st_mode & 0o7022 == 0 else {
+            throw InstallFailure("permissions", "Untrusted installer staging area")
         }
     }
+    return url
 }
 
-func selfExecutableURL() -> URL? {
-    var selfCode: SecCode?
-    var staticCode: SecStaticCode?
-    var executableURL: CFURL?
-    guard SecCodeCopySelf([], &selfCode) == errSecSuccess, let selfCode,
-          SecCodeCopyStaticCode(selfCode, [], &staticCode) == errSecSuccess, let staticCode,
-          SecCodeCopyPath(staticCode, [], &executableURL) == errSecSuccess else { return nil }
-    return executableURL as URL?
+private func installPersistentHelper(for appPath: String) throws {
+    guard appPath == HelperIdentity.expectedAppPath else { throw InstallFailure("path", "App location changed") }
+    let source = try installerSource()
+    let requirement: String
+    do {
+        requirement = try ToolboxTrust.validateInstalledApp()
+        try ToolboxTrust.validateCurrentHelper(at: source)
+        guard FileManager.default.contentsEqual(atPath: source.path, andPath: HelperIdentity.embeddedURL.path) else {
+            throw HelperError.invalidClient
+        }
+    } catch { throw InstallFailure("signature", error.localizedDescription) }
+
+    try installation.install(binary: Data(contentsOf: source), clientRequirement: requirement,
+                             registration: registration(),
+                             verifyPrevious: { _ = try ToolboxTrust.validateHelper(at: $0) }) { candidate in
+        do {
+            _ = try ToolboxTrust.validateHelper(at: candidate)
+            guard try ToolboxTrust.validateInstalledApp() == requirement,
+                  FileManager.default.contentsEqual(atPath: candidate.path, andPath: HelperIdentity.embeddedURL.path) else {
+                throw HelperError.invalidClient
+            }
+        } catch { throw InstallFailure("signature", error.localizedDescription) }
+    }
 }
 
-func validatedPath(_ value: String) throws -> String {
-    let path = URL(fileURLWithPath: value).standardizedFileURL.path
-    guard value.hasPrefix("/"), path != "/", !path.contains("\0") else { throw HelperError.invalidPath }
-    return path
+private func registration() -> HelperInstallation.Registration {
+    HelperInstallation.Registration(
+        registered: { label in
+            try launchctl(["print", "system/" + label], stage: "registration", allowMissing: true)
+        },
+        bootout: { label in
+            _ = try launchctl(["bootout", "system/" + label], stage: "bootout", allowMissing: true)
+        },
+        bootstrap: { path in
+            _ = try launchctl(["bootstrap", "system", path], stage: "bootstrap")
+        }
+    )
+}
+
+private func launchctl(_ arguments: [String], stage: String, allowMissing: Bool = false) throws -> Bool {
+    let process = Process()
+    let errors = Pipe()
+    process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+    process.arguments = arguments
+    process.standardOutput = FileHandle.nullDevice
+    process.standardError = errors
+    do { try process.run() }
+    catch { throw InstallFailure(stage, error.localizedDescription) }
+    let deadline = DispatchWorkItem {
+        if process.isRunning { process.terminate() }
+    }
+    DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 5, execute: deadline)
+    defer { deadline.cancel() }
+    let diagnostic = errors.fileHandleForReading.readDataToEndOfFile()
+    process.waitUntilExit()
+    let code = process.terminationStatus
+    if code == 0 { return true }
+    let message = String(decoding: diagnostic.prefix(2048), as: UTF8.self)
+    if allowMissing && (code == 113 || message.contains("Could not find service")) { return false }
+    throw InstallFailure(stage, "launchctl exit=\(code) \(message)")
 }
 
 func run(_ executable: String, _ arguments: [String]) throws {
@@ -213,9 +245,10 @@ func run(_ executable: String, _ arguments: [String]) throws {
     process.arguments = arguments
     process.standardError = error
     try process.run()
+    let diagnostic = error.fileHandleForReading.readDataToEndOfFile()
     process.waitUntilExit()
     guard process.terminationStatus == 0 else {
-        throw HelperError.commandFailed(String(decoding: error.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self))
+        throw HelperError.commandFailed(String(decoding: diagnostic.prefix(2048), as: UTF8.self))
     }
 }
 
@@ -235,18 +268,26 @@ func rewriteHosts(addBlock: Bool) throws {
     try run("/usr/bin/dscacheutil", ["-flushcache"])
 }
 
-guard geteuid() == 0 else { fatalError(HelperError.notRoot.localizedDescription) }
-if CommandLine.arguments.count == 3, CommandLine.arguments[1] == "--install" {
-    do {
+do {
+    guard geteuid() == 0 else { throw InstallFailure("permissions", HelperError.notRoot.localizedDescription) }
+    if CommandLine.arguments.count == 3, CommandLine.arguments[1] == "--install" {
         try installPersistentHelper(for: CommandLine.arguments[2])
         exit(EXIT_SUCCESS)
-    } catch {
-        fputs("\(error.localizedDescription)\n", stderr)
-        exit(EXIT_FAILURE)
     }
+    guard CommandLine.arguments.count == 1 else { throw HelperError.invalidArguments }
+    try ToolboxTrust.validateCurrentHelper(at: URL(fileURLWithPath: HelperIdentity.installedHelperPath))
+    let requirement = try installation.validatedRequirement()
+    guard try ToolboxTrust.validateInstalledApp() == requirement else { throw HelperError.invalidClient }
+    let delegate = ListenerDelegate(requirementText: requirement)
+    let listener = NSXPCListener(machServiceName: HelperIdentity.serviceName)
+    // The system authenticates the peer before the delegate's path, ID and DR checks.
+    listener.setConnectionCodeSigningRequirement(requirement)
+    listener.delegate = delegate
+    listener.resume()
+    withExtendedLifetime((listener, delegate)) { RunLoop.current.run() }
+} catch {
+    let report = (error as? InstallFailure) ?? InstallFailure("staging", error.localizedDescription)
+    logger.error("Helper startup failed: \(report.localizedDescription, privacy: .private)")
+    FileHandle.standardError.write(Data((report.localizedDescription + "\n").utf8))
+    exit(EXIT_FAILURE)
 }
-let delegate = ListenerDelegate()
-let listener = NSXPCListener(machServiceName: serviceName)
-listener.delegate = delegate
-listener.resume()
-RunLoop.current.run()

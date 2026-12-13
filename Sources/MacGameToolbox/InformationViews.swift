@@ -33,6 +33,11 @@ struct ChangelogView: View {
 
     private var releases: [Release] {
         [
+            Release(version: "4.0.11", entries: [
+                tr("从安装镜像或其他位置运行时，可按提示安装到系统“应用程序”文件夹。", "When launched from a disk image or another location, the app offers to install itself in the system Applications folder."),
+                tr("修复核心功能前先检查安装状态，修复后验证辅助服务是否正常响应，减少重复授权。", "Core feature repair checks the installation first, verifies the helper response afterwards, and reduces repeated authorization prompts."),
+                tr("诊断日志新增安装和服务状态，隐藏敏感信息。iOS MetalHUD 缺少 Xcode 工具时会提示解决方法。", "Diagnostics now include installation and service status and redact sensitive data. iOS MetalHUD offers help when Xcode tools are missing.")
+            ]),
             Release(version: "4.0.10", entries: [
                 tr("HoYoGames 启动帮助内置的 HSR Media Patch 已更新至 1.2.0，支持修复 CrossOver Preview 20261211（27.0.0.41428）下的高分辨率过场动画黑屏", "HoYoGames Launch Assistant now includes HSR Media Patch 1.2.0 to fix black screens in high-resolution cutscenes on CrossOver Preview 20261211 (27.0.0.41428)"),
                 tr("修复存在多份安装备份时，HSR 诊断日志可能显示无备份的问题", "Fixed an issue where the HSR diagnostic log could report no backups when multiple installation backups existed")

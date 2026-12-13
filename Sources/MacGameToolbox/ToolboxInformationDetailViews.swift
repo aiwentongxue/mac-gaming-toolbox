@@ -304,7 +304,11 @@ struct ChangelogAboutDetailView: View {
                             }
                             GridRow {
                                 Text(tr("构建状态", "Build")).foregroundStyle(.secondary)
+                                #if DEBUG
+                                Text("Debug \(GitHubReleaseChecker.currentVersion)")
+                                #else
                                 Text("Release \(GitHubReleaseChecker.currentVersion)")
+                                #endif
                             }
                         }
                         Button(tr("打开 Releases", "Open Releases")) {
@@ -314,9 +318,17 @@ struct ChangelogAboutDetailView: View {
                     .frame(maxWidth: .infinity)
 
                     ToolboxCard(tr("支持工具", "Support Tools")) {
-                        Text(tr("诊断日志、核心功能修复和教程可继续从“帮助”菜单访问。", "Diagnostics, core feature repair, and tutorials remain available from the Help menu."))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        Label(model.helperStatusText, systemImage: "shield.lefthalf.filled")
+                            .font(.callout)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("about.helperStatus")
+                            .task { await model.refreshHelperStatus() }
+                        if model.needsInstallation {
+                            Button(tr("移至应用程序", "Move to Applications")) {
+                                Task { await InstallationGuide.shared.presentManually() }
+                            }
+                            .accessibilityIdentifier("about.install")
+                        }
                         ViewThatFits(in: .horizontal) {
                             HStack {
                                 diagnosticButton
@@ -352,5 +364,7 @@ struct ChangelogAboutDetailView: View {
         Button(tr("修复核心功能", "Repair Core Features")) {
             model.repairCoreFeatures()
         }
+        .disabled(model.repairingHelper)
+        .accessibilityIdentifier("about.repair")
     }
 }

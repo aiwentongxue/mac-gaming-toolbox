@@ -74,20 +74,16 @@ public actor GamingService {
 
     /// Reads Xcode's CoreDevice inventory. This is intentionally read-only.
     public func iosDevices() async throws -> [IOSDevice] {
-        let result = try await runner.run(
-            "/usr/bin/xcrun",
-            arguments: ["devicectl", "list", "devices", "--json-output", "-"]
-        )
+        let result = try await runDeviceTool(["devicectl", "list", "devices", "--json-output", "-"])
         return try Self.parseIOSDevices(result.outputString)
     }
 
     /// Lists installed apps exposed by CoreDevice for one selected iOS device.
     public func iosApps(on deviceID: String) async throws -> [IOSInstalledApp] {
         guard Self.isDeviceIdentifier(deviceID) else { throw ToolboxError.invalidPath(deviceID) }
-        let result = try await runner.run(
-            "/usr/bin/xcrun",
-            arguments: ["devicectl", "device", "info", "apps", "--include-all-apps", "--device", deviceID, "--json-output", "-"]
-        )
+        let result = try await runDeviceTool([
+            "devicectl", "device", "info", "apps", "--include-all-apps", "--device", deviceID, "--json-output", "-"
+        ])
         return try Self.parseIOSApps(result.outputString)
     }
 
@@ -106,10 +102,22 @@ public actor GamingService {
             "--environment-variables", environment, "--terminate-existing", bundleIdentifier
         ]
         if !launchArguments.isEmpty { arguments += ["--"] + launchArguments }
-        _ = try await runner.run(
-            "/usr/bin/xcrun",
-            arguments: arguments
-        )
+        _ = try await runDeviceTool(arguments)
+    }
+
+    private func runDeviceTool(_ arguments: [String]) async throws -> CommandResult {
+        do {
+            return try await runner.run("/usr/bin/xcrun", arguments: arguments)
+        } catch ToolboxError.commandFailed(let message) {
+            // Only tool lookup failures are Xcode setup issues. Preserve device and launch errors.
+            let reason = message.lowercased()
+            if (reason.contains("devicectl") && reason.contains("unable to find utility"))
+                || reason.contains("invalid active developer path")
+                || reason.contains("no developer tools were found") {
+                throw ToolboxError.deviceToolMissing
+            }
+            throw ToolboxError.commandFailed(message)
+        }
     }
 
     public static func parseIOSDevices(_ text: String) throws -> [IOSDevice] {

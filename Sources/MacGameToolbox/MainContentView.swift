@@ -27,7 +27,7 @@ struct ToolboxStatusBarState: Equatable {
         dismissedStatus = nil
     }
 
-    func shouldShow(_ status: TaskStatus, in section: SidebarSection) -> Bool {
+    func shouldShow(_ status: TaskStatus, in section: SidebarSection, showRepairResult: Bool = false) -> Bool {
         guard status.phase != .idle,
               dismissedStatus != StatusIdentity(status) else {
             return false
@@ -35,7 +35,7 @@ struct ToolboxStatusBarState: Equatable {
         if status.phase == .running || status.phase == .awaitingAuthorization {
             return true
         }
-        return section == .gaming || section == .storage
+        return showRepairResult || section == .gaming || section == .storage
     }
 }
 
@@ -159,7 +159,7 @@ struct MainContentView: View {
     }
 
     private var shouldShowStatusBar: Bool {
-        statusBarState.shouldShow(model.status, in: navigation.selection.section)
+        statusBarState.shouldShow(model.status, in: navigation.selection.section, showRepairResult: model.repairResult == model.status)
     }
 
     private func synchronizeClickFlowLanguage() {

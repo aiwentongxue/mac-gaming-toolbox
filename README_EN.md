@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | [English](README_EN.md)
 
-Mac Gaming Toolbox is a native SwiftUI macOS app for common Mac gaming utilities. Version 4.0.6 restores mounting into existing directories while preserving their files and fixes recurring loading indicators and disabled controls during automatic restoration. It retains AppDrop 1.0.5, ClickFlow 1.0.1, nine languages, and Intel / Apple Silicon support.
+Mac Gaming Toolbox is a native SwiftUI macOS app for common Mac gaming tasks. Version 4.0.11 adds installation guidance and verifies the privileged helper after repair. The app supports nine languages, Intel and Apple silicon.
 
 ## Features
 
@@ -33,7 +33,7 @@ Mac Gaming Toolbox is a native SwiftUI macOS app for common Mac gaming utilities
 
 ### Download the DMG
 
-Download `MacGameToolbox-4.0.6.dmg` from the [Releases](https://github.com/aiwentongxue/mac-gaming-toolbox/releases) and drag the app to Applications. The same Universal installer includes both `x86_64` and `arm64`; no separate download is needed for each chip. The app is signed with an Apple Development identity and is not notarized by Apple. The Release also includes a SHA-256 checksum file and a verification report.
+Download `MacGameToolbox-4.0.11.dmg` from the [Releases](https://github.com/aiwentongxue/mac-gaming-toolbox/releases) and drag the app to Applications. The same Universal installer includes both `x86_64` and `arm64`; no separate download is needed for each chip. The app is signed with an Apple Development identity and is not notarized by Apple. The Release also includes a SHA-256 checksum file and a verification report.
 
 ### Build the App from Source
 
@@ -49,7 +49,11 @@ After the build finishes, the app is located at:
 build/DerivedData/Build/Products/Release/Mac 游戏工具箱.app
 ```
 
-Copy the app to the Applications folder; Mac Gaming Toolbox must run from `/Applications/Mac 游戏工具箱.app`. The first time you use a feature that requires system privileges, macOS registers the privileged helper bundled with the app. AppDrop background checks use a separate login item that is registered only after you enable it. Approve the corresponding background items in System Settings > General > Login Items & Extensions when prompted.
+Open the app from `/Applications/Mac 游戏工具箱.app`. If launched from the disk image, Desktop or Downloads, choose Move to Applications. Replacing an older copy requires confirmation. If the same or a newer version is installed, open that copy. If installation fails, drag the app into Applications in Finder. Choose Later to continue using nonprivileged features such as MetalHUD on Mac.
+
+Authorize the v12 helper on first use of a privileged feature. For problems, choose Help → Repair Core Features. The toolbox checks its location, signatures and service status before repair and verifies communication afterwards. If problems persist, use Help → Export Diagnostics. AppDrop uses a separate login item.
+
+Release builds require a certificate from the project’s signing team. Use Xcode Debug or Swift Package Manager for development. The location and signature checks still apply to privileged operations. iOS MetalHUD requires full Xcode with Command Line Tools selected in Xcode Settings → Locations.
 
 You can also create a debug build with Swift Package Manager:
 
@@ -59,12 +63,7 @@ swift build
 
 ## Usage
 
-1. If macOS blocks the app from opening, enable “Anywhere” in System Settings > Privacy & Security (if the option is available), then click “Open Anyway” on that same page. Alternatively, run the following complete command in Terminal to remove the download quarantine attribute:
-
-   ```bash
-   sudo xattr -dr com.apple.quarantine "/Applications/Mac 游戏工具箱.app"
-   ```
-
+1. Verify the download source and SHA-256 checksum. If macOS blocks the app, review its notice in System Settings → Privacy & Security.
 2. Launch Mac Gaming Toolbox.
 3. Select the feature you need from the main interface and read its instructions.
 4. When a feature changes system settings, follow the macOS prompts to grant administrator authorization.

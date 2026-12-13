@@ -244,6 +244,8 @@ public struct AppConfiguration: Codable, Equatable, Sendable {
 }
 
 public enum ToolboxError: LocalizedError, Equatable {
+    case installation(InstallationIssue)
+    case deviceToolMissing
     case invalidPath(String)
     case invalidDisk(String)
     case commandFailed(String)
@@ -255,6 +257,8 @@ public enum ToolboxError: LocalizedError, Equatable {
 
     public var errorDescription: String? {
         switch self {
+        case .installation(let issue): coreText(issue.chinese, issue.english)
+        case .deviceToolMissing: coreText("iOS 设备功能需要完整的 Xcode。请在 Xcode 设置的位置中选择命令行工具。", "iOS device tools require the full Xcode app. Select Command Line Tools in Xcode Settings > Locations.")
         case .invalidPath(let path): coreText("无效路径：\(path)", "Invalid path: \(path)")
         case .invalidDisk(let disk): coreText("无效磁盘：\(disk)", "Invalid disk: \(disk)")
         case .commandFailed(let message): message

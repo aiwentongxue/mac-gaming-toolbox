@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | [English](README_EN.md)
 
-Mac 游戏工具箱是一款原生 SwiftUI macOS 应用，用于集中管理常见的 Mac 游戏辅助操作。当前版本为 4.0.6，修复磁盘挂载对已有目录的兼容性，保留目标目录原有文件，并消除自动恢复时反复读取和禁用按钮的问题；保留 AppDrop 1.0.5、ClickFlow 1.0.1、九语言适配及 Intel / Apple Silicon 支持。
+Mac 游戏工具箱是一款原生 SwiftUI macOS 应用。4.0.11 新增安装引导，统一核心功能修复流程，并在修复后验证系统辅助服务。支持九种语言和 Intel、Apple Silicon 两种架构。
 
 ## 功能
 
@@ -33,7 +33,7 @@ Mac 游戏工具箱是一款原生 SwiftUI macOS 应用，用于集中管理常�
 
 ### 下载安装包
 
-从 [Releases](https://github.com/aiwentongxue/mac-gaming-toolbox/releases) 下载 `MacGameToolbox-4.0.6.dmg`，将应用拖入 `Applications`。同一个 Universal 安装包同时包含 `x86_64` 与 `arm64`，无需按芯片分别下载。安装包使用 Apple Development 身份签名，未经过 Apple 公证；Release 同时提供 SHA-256 校验文件和核验记录。
+从 [Releases](https://github.com/aiwentongxue/mac-gaming-toolbox/releases) 下载 `MacGameToolbox-4.0.11.dmg`，将应用拖入 `Applications`。同一个 Universal 安装包同时包含 `x86_64` 与 `arm64`，无需按芯片分别下载。安装包使用 Apple Development 身份签名，未经过 Apple 公证；Release 同时提供 SHA-256 校验文件和核验记录。
 
 ### 从源码构建应用
 
@@ -49,7 +49,11 @@ cd mac-gaming-toolbox
 build/DerivedData/Build/Products/Release/Mac 游戏工具箱.app
 ```
 
-请将应用复制到“应用程序”目录；Mac 游戏工具箱必须从 `/Applications/Mac 游戏工具箱.app` 运行。首次使用需要系统权限的功能时，macOS 会注册随应用提供的特权辅助服务；AppDrop 后台检查使用单独的登录项，并仅在用户主动开启后注册。请按系统提示在“系统设置 > 通用 > 登录项与扩展”允许对应后台项目。
+请从 `/Applications/Mac 游戏工具箱.app` 打开应用。直接从安装镜像、桌面或下载文件夹运行时，点击“移至应用程序”。替换旧版需要确认，已有相同或更新版本时可直接打开。无法自动安装时，按访达提示拖入安装。选择“稍后处理”仍可使用 Mac 上的 MetalHUD 等非特权功能。
+
+首次使用特权功能时，按系统提示授权安装 v12 辅助服务。如有异常，打开“帮助 → 修复核心功能”。应用会先检查安装位置、签名和服务状态，修复后验证实际通信。仍无法使用时，选择“帮助 → 导出诊断日志”。AppDrop 的后台检查使用独立登录项。
+
+发行构建需要本项目签名团队的有效证书。开发调试请使用 Xcode Debug 或 Swift Package，非标准路径不能使用特权操作。iOS MetalHUD 需要完整的 Xcode，请在 Xcode 设置的“位置”中选择命令行工具。
 
 也可以使用 Swift Package Manager 进行调试构建：
 
@@ -59,12 +63,7 @@ swift build
 
 ## 使用方法
 
-1. 若 macOS 阻止应用启动，请先在“系统设置 > 隐私与安全性”中开启“任何来源”（如该选项可用），再在同一页面点击“仍要打开”；或者在“终端”中执行以下完整命令移除下载隔离属性：
-
-   ```bash
-   sudo xattr -dr com.apple.quarantine "/Applications/Mac 游戏工具箱.app"
-   ```
-
+1. 核对下载来源和 SHA-256。若系统阻止启动，请核对“系统设置 → 隐私与安全性”中的应用提示。
 2. 启动“Mac 游戏工具箱”。
 3. 在主界面选择需要的功能，并阅读对应说明。
 4. 涉及系统修改时，按 macOS 提示完成管理员授权。

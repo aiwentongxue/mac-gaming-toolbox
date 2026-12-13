@@ -18,11 +18,18 @@
 		A10000000000000000000006 /* CacheService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000006 /* CacheService.swift */; };
 		A10000000000000000000007 /* HostsFileEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000007 /* HostsFileEditor.swift */; };
 		A10000000000000000000008 /* PrivilegedXPC.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000008 /* PrivilegedXPC.swift */; };
+		A41100000000000000000004 /* DiagnosticPrivacy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41100000000000000000004 /* DiagnosticPrivacy.swift */; };
+		A41100000000000000000003 /* HelperInstallation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41100000000000000000003 /* HelperInstallation.swift */; };
+		A41100000000000000000002 /* ApplicationInstallation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41100000000000000000002 /* ApplicationInstallation.swift */; };
+		A41100000000000000000001 /* PrivilegedHelperCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41100000000000000000001 /* PrivilegedHelperCoordinator.swift */; };
+		A41100000000000000000000 /* ToolboxTrust.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41100000000000000000000 /* ToolboxTrust.swift */; };
 		A10000000000000000000009 /* MacGameToolboxApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000001 /* MacGameToolboxApp.swift */; };
 		A1000000000000000000000A /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000002 /* AppModel.swift */; };
 		A1000000000000000000000B /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000003 /* DashboardView.swift */; };
 		A1000000000000000000000D /* InformationViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000005 /* InformationViews.swift */; };
 		A1000000000000000000000E /* PrivilegedHelperClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000006 /* PrivilegedHelperClient.swift */; };
+		A41100000000000000000006 /* HelperTranslations.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41100000000000000000006 /* HelperTranslations.swift */; };
+		A41100000000000000000005 /* InstallationGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41100000000000000000005 /* InstallationGuide.swift */; };
 		A1000000000000000000000F /* MacGameToolboxPrivilegedHelper in Embed Privileged Helper */ = {isa = PBXBuildFile; fileRef = F40000000000000000000002 /* MacGameToolboxPrivilegedHelper */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		A10000000000000000000011 /* ServiceManagement.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F50000000000000000000001 /* ServiceManagement.framework */; };
 		A10000000000000000000012 /* DiagnosticsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000007 /* DiagnosticsService.swift */; };
@@ -53,6 +60,9 @@
 		B10000000000000000000006 /* CacheService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000006 /* CacheService.swift */; };
 		B10000000000000000000007 /* HostsFileEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000007 /* HostsFileEditor.swift */; };
 		B10000000000000000000008 /* PrivilegedXPC.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000008 /* PrivilegedXPC.swift */; };
+		B41100000000000000000004 /* DiagnosticPrivacy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41100000000000000000004 /* DiagnosticPrivacy.swift */; };
+		B41100000000000000000003 /* HelperInstallation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41100000000000000000003 /* HelperInstallation.swift */; };
+		B41100000000000000000000 /* ToolboxTrust.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41100000000000000000000 /* ToolboxTrust.swift */; };
 		B10000000000000000000009 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30000000000000000000001 /* main.swift */; };
 		B1000000000000000000000A /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F50000000000000000000002 /* Security.framework */; };
 		B10000000000000000000020 /* AppDropCore in Frameworks */ = {isa = PBXBuildFile; productRef = P30000000000000000000001 /* AppDropCore */; };
@@ -128,6 +138,11 @@
 		F10000000000000000000006 /* CacheService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CacheService.swift; sourceTree = "<group>"; };
 		F10000000000000000000007 /* HostsFileEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostsFileEditor.swift; sourceTree = "<group>"; };
 		F10000000000000000000008 /* PrivilegedXPC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivilegedXPC.swift; sourceTree = "<group>"; };
+		F41100000000000000000004 /* DiagnosticPrivacy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticPrivacy.swift; sourceTree = "<group>"; };
+		F41100000000000000000003 /* HelperInstallation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelperInstallation.swift; sourceTree = "<group>"; };
+		F41100000000000000000002 /* ApplicationInstallation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplicationInstallation.swift; sourceTree = "<group>"; };
+		F41100000000000000000001 /* PrivilegedHelperCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivilegedHelperCoordinator.swift; sourceTree = "<group>"; };
+		F41100000000000000000000 /* ToolboxTrust.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolboxTrust.swift; sourceTree = "<group>"; };
 		F1000000000000000000000A /* MetalHUDPresetStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalHUDPresetStore.swift; sourceTree = "<group>"; };
 		F1000000000000000000000B /* CrossOverBottleService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrossOverBottleService.swift; sourceTree = "<group>"; };
 		F20000000000000000000001 /* MacGameToolboxApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacGameToolboxApp.swift; sourceTree = "<group>"; };
@@ -135,6 +150,8 @@
 		F20000000000000000000003 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
 		F20000000000000000000005 /* InformationViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InformationViews.swift; sourceTree = "<group>"; };
 		F20000000000000000000006 /* PrivilegedHelperClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivilegedHelperClient.swift; sourceTree = "<group>"; };
+		F41100000000000000000006 /* HelperTranslations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelperTranslations.swift; sourceTree = "<group>"; };
+		F41100000000000000000005 /* InstallationGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstallationGuide.swift; sourceTree = "<group>"; };
 		F20000000000000000000007 /* DiagnosticsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticsService.swift; sourceTree = "<group>"; };
 		F20000000000000000000008 /* DiagnosticFileLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticFileLogger.swift; sourceTree = "<group>"; };
 		F20000000000000000000009 /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
@@ -257,6 +274,11 @@
 				F10000000000000000000006 /* CacheService.swift */,
 				F10000000000000000000007 /* HostsFileEditor.swift */,
 				F10000000000000000000008 /* PrivilegedXPC.swift */,
+				F41100000000000000000004 /* DiagnosticPrivacy.swift */,
+				F41100000000000000000003 /* HelperInstallation.swift */,
+				F41100000000000000000002 /* ApplicationInstallation.swift */,
+				F41100000000000000000001 /* PrivilegedHelperCoordinator.swift */,
+				F41100000000000000000000 /* ToolboxTrust.swift */,
 				F1000000000000000000000A /* MetalHUDPresetStore.swift */,
 				F1000000000000000000000B /* CrossOverBottleService.swift */,
 			);
@@ -272,6 +294,8 @@
 				F20000000000000000000003 /* DashboardView.swift */,
 				F20000000000000000000005 /* InformationViews.swift */,
 				F20000000000000000000006 /* PrivilegedHelperClient.swift */,
+				F41100000000000000000006 /* HelperTranslations.swift */,
+				F41100000000000000000005 /* InstallationGuide.swift */,
 				F20000000000000000000007 /* DiagnosticsService.swift */,
 				F20000000000000000000008 /* DiagnosticFileLogger.swift */,
 				F20000000000000000000009 /* Localization.swift */,
@@ -514,6 +538,11 @@
 				A10000000000000000000006 /* CacheService.swift in Sources */,
 				A10000000000000000000007 /* HostsFileEditor.swift in Sources */,
 				A10000000000000000000008 /* PrivilegedXPC.swift in Sources */,
+				A41100000000000000000004 /* DiagnosticPrivacy.swift in Sources */,
+				A41100000000000000000003 /* HelperInstallation.swift in Sources */,
+				A41100000000000000000002 /* ApplicationInstallation.swift in Sources */,
+				A41100000000000000000001 /* PrivilegedHelperCoordinator.swift in Sources */,
+				A41100000000000000000000 /* ToolboxTrust.swift in Sources */,
 				A1000000000000000000001D /* MetalHUDPresetStore.swift in Sources */,
 				A1000000000000000000001E /* CrossOverBottleService.swift in Sources */,
 				A10000000000000000000009 /* MacGameToolboxApp.swift in Sources */,
@@ -521,6 +550,8 @@
 				A1000000000000000000000B /* DashboardView.swift in Sources */,
 				A1000000000000000000000D /* InformationViews.swift in Sources */,
 				A1000000000000000000000E /* PrivilegedHelperClient.swift in Sources */,
+				A41100000000000000000006 /* HelperTranslations.swift in Sources */,
+				A41100000000000000000005 /* InstallationGuide.swift in Sources */,
 				A10000000000000000000012 /* DiagnosticsService.swift in Sources */,
 				A10000000000000000000014 /* DiagnosticFileLogger.swift in Sources */,
 				A10000000000000000000016 /* Localization.swift in Sources */,
@@ -547,6 +578,9 @@
 				B10000000000000000000006 /* CacheService.swift in Sources */,
 				B10000000000000000000007 /* HostsFileEditor.swift in Sources */,
 				B10000000000000000000008 /* PrivilegedXPC.swift in Sources */,
+				B41100000000000000000004 /* DiagnosticPrivacy.swift in Sources */,
+				B41100000000000000000003 /* HelperInstallation.swift in Sources */,
+				B41100000000000000000000 /* ToolboxTrust.swift in Sources */,
 				B10000000000000000000009 /* main.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -603,6 +637,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = HP5WBFL9G3;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = macosx;
 				SWIFT_VERSION = 6.0;
 			};
@@ -629,17 +664,18 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 4.0.10;
+				CURRENT_PROJECT_VERSION = 4.0.11;
 				DEVELOPMENT_TEAM = HP5WBFL9G3;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_DEBUG_DYLIB = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Config/App-Info.plist";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 4.0.10;
+				MARKETING_VERSION = 4.0.11;
 				PRODUCT_BUNDLE_IDENTIFIER = com.iven.macgametoolbox;
 				PRODUCT_NAME = "Mac 游戏工具箱";
 				PROVISIONING_PROFILE_SPECIFIER = "";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
 			};
@@ -653,12 +689,12 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 4.0.10;
+				CURRENT_PROJECT_VERSION = 4.0.11;
 				DEVELOPMENT_TEAM = HP5WBFL9G3;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Config/App-Info.plist";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 4.0.10;
+				MARKETING_VERSION = 4.0.11;
 				PRODUCT_BUNDLE_IDENTIFIER = com.iven.macgametoolbox;
 				PRODUCT_NAME = "Mac 游戏工具箱";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -681,6 +717,7 @@
 				PRODUCT_NAME = MacGameToolboxPrivilegedHelper;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
 			};
@@ -715,6 +752,7 @@
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.iven.macgametoolbox.ClickFlowTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Mac 游戏工具箱.app/Contents/MacOS/Mac 游戏工具箱";
@@ -743,15 +781,16 @@
 				CODE_SIGN_ENTITLEMENTS = Config/AppDropHelper.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4.0.10;
+				CURRENT_PROJECT_VERSION = 4.0.11;
 				DEVELOPMENT_TEAM = HP5WBFL9G3;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Config/AppDropHelper-Info.plist";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 4.0.10;
+				MARKETING_VERSION = 4.0.11;
 				PRODUCT_BUNDLE_IDENTIFIER = com.iven.macgametoolbox.appdrop.helper;
 				PRODUCT_NAME = AppDropHelper;
 				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
 			};
@@ -764,12 +803,12 @@
 				CODE_SIGN_ENTITLEMENTS = Config/AppDropHelper.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4.0.10;
+				CURRENT_PROJECT_VERSION = 4.0.11;
 				DEVELOPMENT_TEAM = HP5WBFL9G3;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Config/AppDropHelper-Info.plist";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 4.0.10;
+				MARKETING_VERSION = 4.0.11;
 				PRODUCT_BUNDLE_IDENTIFIER = com.iven.macgametoolbox.appdrop.helper;
 				PRODUCT_NAME = AppDropHelper;
 				SKIP_INSTALL = YES;
