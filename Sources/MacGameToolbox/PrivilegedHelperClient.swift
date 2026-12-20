@@ -1,3 +1,4 @@
+import AppKit
 import CryptoKit
 import Foundation
 #if SWIFT_PACKAGE
@@ -34,7 +35,8 @@ public final class PrivilegedHelperClient: PrivilegedOperating, Sendable {
             let environment = SystemHelperEnvironment()
             try await environment.preflight()
             let snapshot = await environment.inspect()
-            if let issue = snapshot.issue { return .issue(issue) }
+            if let issue = snapshot.issue { return .issue(await coordinator.statusIssue(for: issue)) }
+            if !snapshot.running { return .registeredIdle }
             guard let health = try await coordinator.diagnosticProbe(snapshot) else { return .unchecked }
             return health.installationID == nil ? .healthy : .issue(.recovery)
         } catch { return .issue(HelperFailure.classify(error)) }
@@ -175,6 +177,14 @@ private struct SystemHelperEnvironment: HelperEnvironment {
                 issue = .registration
             }
         }
+        var policy = HelperLaunchPolicy.unknown
+        do {
+            let query = try await ProcessCommandRunner().runCapturing("/bin/launchctl", arguments: ["print-disabled", "system"])
+            if query.exitCode == 0 { policy = HelperLaunchPolicy.parse(query.outputString) }
+            details.append("launchctl print-disabled system: \(HelperIdentity.serviceName) = \(policy.rawValue) (exit \(query.exitCode))")
+        } catch {
+            details.append("launchctl print-disabled system: unknown (launch failed, \((error as NSError).code))")
+        }
         var running = false
         do {
             let result = try await ProcessCommandRunner().runCapturing("/bin/launchctl", arguments: ["print", "system/\(HelperIdentity.serviceName)"])
@@ -192,6 +202,13 @@ private struct SystemHelperEnvironment: HelperEnvironment {
                 details.append("LaunchDaemon registered: yes, program and plist: \(paths), \(state ?? "state unavailable")")
                 if let last = lines.first(where: { $0.hasPrefix("last exit code = ") }) { details.append(last) }
                 if conflict && issue == nil { issue = .registration }
+                if !running && issue == nil {
+                    let failedExit = lines.contains { line in
+                        guard line.hasPrefix("last exit code = "), let code = Int(line.split(separator: " ").last ?? "") else { return false }
+                        return code != 0
+                    }
+                    if failedExit || state == "state = crashed" || state == "state = spawn failed" { issue = .unhealthy }
+                }
             } else {
                 let absent = result.exitCode == 113 || result.errorString.contains("Could not find service")
                 details.append("LaunchDaemon registered: \(absent ? "no" : "unavailable") (exit \(result.exitCode)) \(result.errorString.prefix(300))")
@@ -202,12 +219,34 @@ private struct SystemHelperEnvironment: HelperEnvironment {
             details.append("LaunchDaemon status unavailable: \(error)")
             issue = .unavailable
         }
-        details.append("Service inspection: \(issue?.rawValue ?? "ready for XPC probe")")
+        issue = policy.issue(over: issue)
+        if policy == .disabled {
+            details.append("Persistent disable override found. Check startup/cleanup restrictions; only confirmed repair can enable this helper.")
+        }
+        let ready = running ? "running, awaiting XPC probe" : "registered, idle"
+        details.append("Service inspection: \(issue?.rawValue ?? ready)")
         return HelperInspection(issue: issue, running: running, details: details.joined(separator: "\n"))
     }
 
-    func install() async throws {
+    @MainActor private static func confirmEnable() -> Bool {
+        let alert = NSAlert()
+        alert.messageText = tr("重新启用工具箱辅助服务？", "Re-enable the toolbox helper?")
+        alert.informativeText = tr("清理软件或系统设置可能禁用了此服务。确认后将请求一次管理员授权，重新启用并注册工具箱辅助服务，不更改其他后台项目。", "A cleanup utility or system setting may have disabled this service. Confirm to request administrator approval once, re-enable and register the toolbox helper, and leave other background items unchanged.")
+        alert.addButton(withTitle: tr("修复核心功能", "Repair Core Features"))
+        alert.addButton(withTitle: tr("取消", "Cancel")).keyEquivalent = "\u{1b}"
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    func install(allowEnable: Bool) async throws {
         try await preflight()
+        if allowEnable {
+            guard await Self.confirmEnable() else {
+                log("Disabled helper repair declined. enable and bootstrap skipped.", persistent: true)
+                throw ToolboxError.authorizationCancelled
+            }
+            log("Explicit disable override repair confirmed", persistent: true)
+        }
+        try Task.checkCancellation()
         let helper = HelperIdentity.embeddedURL
         let digest = SHA256.hash(data: try Data(contentsOf: helper)).map { String(format: "%02x", $0) }.joined()
         // All paths are fixed. Never execute a mutable user-owned file after waiting for authorization.
@@ -218,21 +257,30 @@ private struct SystemHelperEnvironment: HelperEnvironment {
             set applicationPath to quoted form of (item 2 of argv)
             set expectedHash to quoted form of (item 3 of argv)
             set signingPolicy to quoted form of (item 4 of argv)
+            set installerMode to "--install"
+            if (item 5 of argv) is "repair-disabled" then set installerMode to "--repair-disabled"
             set commandText to "set -eu; umask 077; d=$(/usr/bin/mktemp -d /private/var/tmp/com.iven.macgametoolbox.XXXXXXXX); " & ¬
                 "trap '/bin/rm -f \"$d/MacGameToolboxPrivilegedHelper\"; /bin/rmdir \"$d\"' EXIT; " & ¬
                 "/usr/sbin/chown root:wheel \"$d\"; /bin/chmod 700 \"$d\"; f=\"$d/MacGameToolboxPrivilegedHelper\"; " & ¬
                 "/usr/bin/install -m 755 -o root -g wheel " & sourceFile & " \"$f\"; " & ¬
                 "test \"$(/usr/bin/shasum -a 256 \"$f\" | /usr/bin/cut -d ' ' -f 1)\" = " & expectedHash & " || { echo TOOLBOX_STAGE=signature >&2; exit 1; }; " & ¬
                 "/usr/bin/codesign --verify --strict --all-architectures -R=" & signingPolicy & " \"$f\" || { echo TOOLBOX_STAGE=signature >&2; exit 1; }; " & ¬
-                "\"$f\" --install " & applicationPath
+                "\"$f\" " & installerMode & " " & applicationPath
             do shell script commandText with administrator privileges
         end run
         """#
         let result = try await ProcessCommandRunner().runCapturing("/usr/bin/osascript", arguments: [
-            "-e", script, "--", helper.path, HelperIdentity.expectedAppPath, digest, ToolboxTrust.installerPolicy
+            "-e", script, "--", helper.path, HelperIdentity.expectedAppPath, digest, ToolboxTrust.installerPolicy,
+            allowEnable ? "repair-disabled" : "install"
         ])
         log("authorization/installer exit=\(result.exitCode), stdout=\(result.outputString.prefix(1024)), stderr=\(result.errorString.prefix(2048))", persistent: false)
-        guard result.exitCode == 0 else { throw HelperFailure.installerError(result) }
+        guard result.exitCode == 0 else {
+            let failure = HelperFailure.installerError(result)
+            if failure == .installation(.bootstrapIO) {
+                log("Bootstrap failed: 5: Input/output error. Check persistent disabled state, launchd restrictions, plist, ownership and signature. Error 5 alone does not identify the cause.", persistent: true)
+            }
+            throw failure
+        }
     }
 
     func clear(_ entries: [URL]) async throws -> Data {

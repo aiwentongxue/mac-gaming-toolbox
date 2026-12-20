@@ -62,6 +62,7 @@ public enum InstallationIssue: String, Sendable, CaseIterable {
     case permissions
     case installationFailed
     case registration
+    case disabled, enableFailed, bootstrapIO
     case connection
     case unhealthy
     case versionMismatch
@@ -82,6 +83,9 @@ public enum InstallationIssue: String, Sendable, CaseIterable {
         case .missing: "尚未安装辅助服务。首次使用特权功能时将请求授权。"
         case .permissions: "辅助服务文件权限异常，请修复核心功能。"
         case .installationFailed: "辅助服务安装失败，请导出诊断日志查看详情。"
+        case .disabled: "辅助服务已被禁用，可能与清理软件或系统设置有关。请检查启动项拦截设置，再选择“修复核心功能”重新启用。"
+        case .enableFailed: "辅助服务未能重新启用。请检查清理软件或设备管理策略是否限制后台服务，并导出诊断日志。"
+        case .bootstrapIO: "系统注册辅助服务失败（错误 5）。请检查清理软件和后台项目限制，并导出诊断日志，避免反复授权。"
         case .registration: "系统辅助服务未正确注册，请修复核心功能。"
         case .connection: "无法连接辅助服务，请尝试修复核心功能。"
         case .unhealthy: "辅助服务已安装，但未能正常响应。请修复核心功能。"
@@ -105,6 +109,9 @@ public enum InstallationIssue: String, Sendable, CaseIterable {
         case .missing: "The helper is not installed. The first privileged action will request authorization."
         case .permissions: "Helper permissions are incorrect. Run Repair Core Features."
         case .installationFailed: "Helper installation failed. Export diagnostics for details."
+        case .disabled: "The helper is disabled, possibly by a cleanup utility or system settings. Check startup restrictions, then use Repair Core Features to re-enable it."
+        case .enableFailed: "Could not re-enable the helper. Check cleanup utilities or device management restrictions on background services and export diagnostics."
+        case .bootstrapIO: "The system could not register the helper (error 5). Check cleanup utilities and background item restrictions, then export diagnostics instead of repeatedly authorizing."
         case .registration: "The system helper is not registered correctly. Run Repair Core Features."
         case .connection: "Cannot connect to the helper. Try Repair Core Features."
         case .unhealthy: "The installed helper did not respond correctly. Run Repair Core Features."

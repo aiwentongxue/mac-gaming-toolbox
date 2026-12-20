@@ -736,7 +736,7 @@ struct HoYoGamesDetailView: View {
             }
 
             Divider()
-            HSRMediaPatchView()
+            HoYoPatchCards()
 
             VStack(alignment: .leading, spacing: 14) {
                 Divider().padding(.top, 4)

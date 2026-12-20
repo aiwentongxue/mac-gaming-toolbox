@@ -176,7 +176,7 @@ private func installerSource() throws -> URL {
     return url
 }
 
-private func installPersistentHelper(for appPath: String) throws {
+private func installPersistentHelper(for appPath: String, allowEnable: Bool) throws {
     guard appPath == HelperIdentity.expectedAppPath else { throw InstallFailure("path", "App location changed") }
     let source = try installerSource()
     let requirement: String
@@ -188,20 +188,28 @@ private func installPersistentHelper(for appPath: String) throws {
         }
     } catch { throw InstallFailure("signature", error.localizedDescription) }
 
-    try installation.install(binary: Data(contentsOf: source), clientRequirement: requirement,
-                             registration: registration(),
-                             verifyPrevious: { _ = try ToolboxTrust.validateHelper(at: $0) }) { candidate in
-        do {
-            _ = try ToolboxTrust.validateHelper(at: candidate)
-            guard try ToolboxTrust.validateInstalledApp() == requirement,
-                  FileManager.default.contentsEqual(atPath: candidate.path, andPath: HelperIdentity.embeddedURL.path) else {
-                throw HelperError.invalidClient
-            }
-        } catch { throw InstallFailure("signature", error.localizedDescription) }
+    var trace: [String] = []
+    do {
+        try installation.install(binary: Data(contentsOf: source), clientRequirement: requirement,
+                                 registration: registration { trace.append($0) }, allowEnable: allowEnable,
+                                 verifyPrevious: { _ = try ToolboxTrust.validateHelper(at: $0) }) { candidate in
+            do {
+                _ = try ToolboxTrust.validateHelper(at: candidate)
+                guard try ToolboxTrust.validateInstalledApp() == requirement,
+                      FileManager.default.contentsEqual(atPath: candidate.path, andPath: HelperIdentity.embeddedURL.path) else {
+                    throw HelperError.invalidClient
+                }
+            } catch { throw InstallFailure("signature", error.localizedDescription) }
+        }
+        print(trace.joined(separator: " | "))
+    } catch let failure as InstallFailure {
+        // osascript discards stdout on a failed command. Preserve the stage
+        // and the outcomes of enable, bootstrap and rollback on stderr.
+        throw InstallFailure(failure.stage, ([failure.detail] + trace).joined(separator: " | "))
     }
 }
 
-private func registration() -> HelperInstallation.Registration {
+private func registration(record: @escaping (String) -> Void = { _ in }) -> HelperInstallation.Registration {
     HelperInstallation.Registration(
         registered: { label in
             try launchctl(["print", "system/" + label], stage: "registration", allowMissing: true)
@@ -211,17 +219,31 @@ private func registration() -> HelperInstallation.Registration {
         },
         bootstrap: { path in
             _ = try launchctl(["bootstrap", "system", path], stage: "bootstrap")
-        }
+        },
+        policy: {
+            var state = HelperLaunchPolicy.unknown
+            _ = try launchctl(["print-disabled", "system"], stage: "policy") {
+                state = HelperLaunchPolicy.parse($0)
+            }
+            return state
+        },
+        setEnabled: { enabled in
+            // The target is fixed. No service name is accepted from the caller.
+            _ = try launchctl([enabled ? "enable" : "disable", "system/" + HelperIdentity.serviceName],
+                              stage: enabled ? "enable" : "rollback")
+        },
+        record: record
     )
 }
 
-private func launchctl(_ arguments: [String], stage: String, allowMissing: Bool = false) throws -> Bool {
+private func launchctl(_ arguments: [String], stage: String, allowMissing: Bool = false,
+                       readOutput: ((String) -> Void)? = nil) throws -> Bool {
     let process = Process()
     let errors = Pipe()
     process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
     process.arguments = arguments
-    process.standardOutput = FileHandle.nullDevice
-    process.standardError = errors
+    process.standardOutput = readOutput == nil ? FileHandle.nullDevice : errors
+    process.standardError = readOutput == nil ? errors : FileHandle.nullDevice
     do { try process.run() }
     catch { throw InstallFailure(stage, error.localizedDescription) }
     let deadline = DispatchWorkItem {
@@ -232,7 +254,11 @@ private func launchctl(_ arguments: [String], stage: String, allowMissing: Bool 
     let diagnostic = errors.fileHandleForReading.readDataToEndOfFile()
     process.waitUntilExit()
     let code = process.terminationStatus
-    if code == 0 { return true }
+    if code == 0 {
+        readOutput?(String(decoding: diagnostic, as: UTF8.self))
+        return true
+    }
+    if readOutput != nil { throw InstallFailure(stage, "print-disabled exit=\(code)") }
     let message = String(decoding: diagnostic.prefix(2048), as: UTF8.self)
     if allowMissing && (code == 113 || message.contains("Could not find service")) { return false }
     throw InstallFailure(stage, "launchctl exit=\(code) \(message)")
@@ -270,8 +296,8 @@ func rewriteHosts(addBlock: Bool) throws {
 
 do {
     guard geteuid() == 0 else { throw InstallFailure("permissions", HelperError.notRoot.localizedDescription) }
-    if CommandLine.arguments.count == 3, CommandLine.arguments[1] == "--install" {
-        try installPersistentHelper(for: CommandLine.arguments[2])
+    if CommandLine.arguments.count == 3, ["--install", "--repair-disabled"].contains(CommandLine.arguments[1]) {
+        try installPersistentHelper(for: CommandLine.arguments[2], allowEnable: CommandLine.arguments[1] == "--repair-disabled")
         exit(EXIT_SUCCESS)
     }
     guard CommandLine.arguments.count == 1 else { throw HelperError.invalidArguments }

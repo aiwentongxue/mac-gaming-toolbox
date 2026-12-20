@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | [English](README_EN.md)
 
-Mac 游戏工具箱是一款原生 SwiftUI macOS 应用。4.0.11 新增安装引导，统一核心功能修复流程，并在修复后验证系统辅助服务。支持九种语言和 Intel、Apple Silicon 两种架构。
+Mac 游戏工具箱是一款原生 SwiftUI macOS 应用。4.0.12 内置原神 MSync 传送修复补丁，可检测和恢复被禁用的系统辅助服务。支持九种语言和 Intel、Apple Silicon 两种架构。
 
 ## 功能
 
@@ -21,6 +21,24 @@ Mac 游戏工具箱是一款原生 SwiftUI macOS 应用。4.0.11 新增安装引
 - AppDrop 使用工具箱独立的 `~/Library/Application Support/MacGameToolbox/AppDrop` 数据目录，不读取或修改独立版 AppDrop 数据；需要后台检查时，可在 AppDrop 设置中注册专用的用户级 Helper。
 - AppDrop 支持简体中文、繁体中文、英文、日语、韩语、德语、法语、西班牙语和葡萄牙语。设置中分别提供工具箱与后台助手的通知授权、状态和测试入口；恢复授权后会先重新核实价格，再合并提醒仍有效的漏发降价。
 
+### 安装所有补丁
+
+在「HoYoGames 启动帮助」的「当前状态」下方，选择「安装所有补丁」。请先退出游戏和 CrossOver。此功能需要 Apple 芯片 Mac 和未修改的 CrossOver Preview 20261211（27.0.0.41428）。工具箱会在同一份临时副本中应用原神和星铁两项修复。签名、ARM64 Wine 和 x86_64 媒体组件都验证通过后，才会生成 `CrossOver Preview-HoYoGames.app`。
+
+通过「打开修复版」启动副本。原神继续使用启用 MSync 的 ARM64 Wine 容器，星铁使用原来的 x86_64 容器。工具箱不会切换容器架构或修改游戏文件。安装失败时保留已有副本，可以重试。
+
+默认保留所有单补丁副本。要腾出空间，请在合并安装成功后选择「清理旧副本」，勾选要移除的 Preview 副本并确认。工具箱会重新验证路径、安装记录和签名，仅将选中项移到废纸篓。无法确认归属的副本、正式版 CrossOver 和容器均保留。
+
+### 星铁过场动画黑屏修复
+
+单独安装支持 CrossOver 26.3（26.3.0.39832）和 Preview 27.0.0.41073、41303、41428。安装和重新安装星铁或合并补丁时，从 [HSR-Media-Patch](https://github.com/aiwentongxue/HSR-Media-Patch/releases/latest) 获取最新正式版，核对发布摘要、媒体文件和运行时结构。安装结束、失败或取消后自动清理临时文件。查看状态、打开副本、运行诊断、查看日志和移除副本均可离线完成。
+
+媒体组件的安装使用系统开发工具 `install_name_tool` 和 `otool`，请按 macOS 提示安装命令行工具。Apple 芯片 Mac 还需能运行 x86_64 程序。诊断日志保存在 `~/Library/Logs/HSR-Media-Patch/`。新版安装记录保存在 `~/Library/Application Support/MacGameToolbox/HoYoGames/`。旧版 HSR 副本按原安装清单和签名识别。
+
+### 原神 MSync 传送修复
+
+在 HoYoGames 启动帮助中，退出 CrossOver Preview 和游戏后，点击“安装修复副本”。通过“打开修复版”启动新副本，在 ARM64 Wine 容器中启用 MSync。仅支持 Apple 芯片 Mac 上的 Preview 20261211（27.0.0.41428）。内置 [Genshin MSync Patch 1.0.0](https://github.com/aiwentongxue/Genshin-MSync-Patch/releases/tag/v1.0.0)，可离线安装，保留原版和已有容器。确认移除时，只将安装记录和签名匹配的修复副本移到废纸篓。
+
 ## 系统要求
 
 - macOS 14 或更高版本。
@@ -33,7 +51,7 @@ Mac 游戏工具箱是一款原生 SwiftUI macOS 应用。4.0.11 新增安装引
 
 ### 下载安装包
 
-从 [Releases](https://github.com/aiwentongxue/mac-gaming-toolbox/releases) 下载 `MacGameToolbox-4.0.11.dmg`，将应用拖入 `Applications`。同一个 Universal 安装包同时包含 `x86_64` 与 `arm64`，无需按芯片分别下载。安装包使用 Apple Development 身份签名，未经过 Apple 公证；Release 同时提供 SHA-256 校验文件和核验记录。
+从 [Releases](https://github.com/aiwentongxue/mac-gaming-toolbox/releases) 下载 `MacGameToolbox-4.0.12.dmg`，将应用拖入 `Applications`。同一个 Universal 安装包同时包含 `x86_64` 与 `arm64`，无需按芯片分别下载。安装包使用 Apple Development 身份签名，未经过 Apple 公证；Release 同时提供 SHA-256 校验文件和核验记录。
 
 ### 从源码构建应用
 
@@ -51,7 +69,7 @@ build/DerivedData/Build/Products/Release/Mac 游戏工具箱.app
 
 请从 `/Applications/Mac 游戏工具箱.app` 打开应用。直接从安装镜像、桌面或下载文件夹运行时，点击“移至应用程序”。替换旧版需要确认，已有相同或更新版本时可直接打开。无法自动安装时，按访达提示拖入安装。选择“稍后处理”仍可使用 Mac 上的 MetalHUD 等非特权功能。
 
-首次使用特权功能时，按系统提示授权安装 v12 辅助服务。如有异常，打开“帮助 → 修复核心功能”。应用会先检查安装位置、签名和服务状态，修复后验证实际通信。仍无法使用时，选择“帮助 → 导出诊断日志”。AppDrop 的后台检查使用独立登录项。
+首次使用特权功能时，按系统提示授权安装 v12 辅助服务。如有异常，打开“帮助 → 修复核心功能”。应用会先检查安装位置、签名和服务状态，修复后验证实际通信。若服务被禁用，请检查系统后台项目和清理软件的启动项限制。确认修复并授权后，工具箱只会重新启用自身的特权服务。遇到注册错误 5 时，请先检查上述限制，避免反复授权。仍无法使用时，选择“帮助 → 导出诊断日志”。AppDrop 的后台检查使用独立登录项。
 
 发行构建需要本项目签名团队的有效证书。开发调试请使用 Xcode Debug 或 Swift Package，非标准路径不能使用特权操作。iOS MetalHUD 需要完整的 Xcode，请在 Xcode 设置的“位置”中选择命令行工具。
 

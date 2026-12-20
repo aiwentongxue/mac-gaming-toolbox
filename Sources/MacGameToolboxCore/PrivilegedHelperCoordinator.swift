@@ -1,7 +1,7 @@
 import Foundation
 
 public enum HelperState: Sendable, Equatable {
-    case unchecked, checking, installing, repairing, healthy, cancelled
+    case unchecked, checking, installing, repairing, registeredIdle, healthy, cancelled
     case issue(InstallationIssue)
 }
 
@@ -22,7 +22,7 @@ public struct HelperInspection: Sendable {
 public protocol HelperEnvironment: Sendable {
     func preflight() async throws
     func inspect() async -> HelperInspection
-    func install() async throws
+    func install(allowEnable: Bool) async throws
     func send(_ request: PrivilegedRequest) async throws -> Data?
     func clear(_ entries: [URL]) async throws -> Data
     func log(_ message: String, persistent: Bool)
@@ -47,6 +47,13 @@ public enum HelperFailure {
         case "path": return .installation(.unsafePath)
         case "signature": return .installation(.invalidSignature)
         case "permissions": return .installation(.permissions)
+        case "disabled": return .installation(.disabled)
+        case "enable": return .installation(.enableFailed)
+        case "policy": return .installation(.unavailable)
+        case "bootstrap" where output.range(of: #"(?:exit=|Bootstrap failed:\s*)5\b"#, options: .regularExpression) != nil:
+            return .installation(.bootstrapIO)
+        case nil where output.range(of: #"Bootstrap failed:\s*5\b"#, options: .regularExpression) != nil:
+            return .installation(.bootstrapIO)
         case "bootstrap", "bootout", "registration": return .installation(.registration)
         case "rollback", "finalize": return .installation(.recovery)
         case "health": return .installation(.unhealthy)
@@ -82,7 +89,7 @@ public actor PrivilegedHelperCoordinator {
     @discardableResult
     public func ensureReady(repair: Bool = false, force: Bool = false) async throws -> Bool {
         if let current { return try await current.value }
-        let task = Task { try await prepare(repair: repair || force, force: force) }
+        let task = Task { try await prepare(repair: repair, force: force) }
         current = task
         defer { current = nil }
         return try await task.value
@@ -112,19 +119,29 @@ public actor PrivilegedHelperCoordinator {
                 }
             }
             if let problem, problem == .unsafePath || problem == .unavailable { throw ToolboxError.installation(problem) }
+            if problem == .disabled && !repair {
+                environment.log("Helper persistently disabled; enable skipped without explicit repair", persistent: false)
+                throw ToolboxError.installation(.disabled)
+            }
             if !repair, let lastAutomaticFailure { throw ToolboxError.installation(lastAutomaticFailure) }
             // Do not replace a service while another operation is being executed.
             guard busyRequests == 0 else { throw ToolboxError.installation(.unhealthy) }
             installing = true
             await update(repair ? .repairing : .installing)
             environment.log("\(label) requesting authorization, reason=\(problem?.rawValue ?? "forced")", persistent: true)
-            try await environment.install()
+            try await environment.install(allowEnable: repair && problem == .disabled)
             environment.log("\(label) installer completed, checking registered files", persistent: true)
             try await environment.preflight()
             let result = await environment.inspect()
+            environment.log("post-install inspection: \(result.details)", persistent: false)
             if let issue = result.issue { throw ToolboxError.installation(issue) }
             let health = try await probe(retry: true)
+            // A new installation must respond with its pending transaction, not
+            // an old daemon that still happens to speak the same protocol.
+            guard health.installationID != nil else { throw ToolboxError.installation(.unhealthy) }
             try await finalizeIfNeeded(health)
+            let final = await environment.inspect()
+            if let issue = final.issue { throw ToolboxError.installation(issue) }
             lastAutomaticFailure = nil
             environment.log("\(label) verified v\(health.version), registration and XPC health passed", persistent: true)
             await update(.healthy)
@@ -132,7 +149,13 @@ public actor PrivilegedHelperCoordinator {
         } catch {
             let cancelled = (error as? ToolboxError) == .authorizationCancelled || error is CancellationError
             let issue = HelperFailure.classify(error)
-            if installing && !cancelled { lastAutomaticFailure = issue }
+            if installing && !cancelled {
+                lastAutomaticFailure = issue
+                if issue == .bootstrapIO || issue == .enableFailed || issue == .registration || issue == .recovery {
+                    let check = await environment.inspect()
+                    environment.log("post-failure inspection: \(check.details)", persistent: false)
+                }
+            }
             let detail = cancelled ? "cancelled" : issue.rawValue
             environment.log("\(label) \(installing ? "installation/verification" : "preflight") \(detail), \((error as NSError).domain) \((error as NSError).code)", persistent: installing || repair)
             await update(cancelled ? .cancelled : .issue(issue))
@@ -167,6 +190,15 @@ public actor PrivilegedHelperCoordinator {
                 try await Task.sleep(for: .milliseconds(250))
             }
         }
+    }
+
+    /// A passive refresh after a failed bootstrap still sees an absent job.
+    /// Keep the actionable error instead of immediately suggesting the same repair.
+    public func statusIssue(for observed: InstallationIssue) -> InstallationIssue {
+        if (observed == .registration || observed == .missing) && lastAutomaticFailure == .bootstrapIO {
+            return .bootstrapIO
+        }
+        return observed
     }
 
     /// Never authorize, install, start an idle daemon, or retire a previous version on export.

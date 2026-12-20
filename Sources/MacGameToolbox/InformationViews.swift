@@ -33,6 +33,15 @@ struct ChangelogView: View {
 
     private var releases: [Release] {
         [
+            Release(version: "4.0.12", entries: [
+                tr("HoYoGames 新增「安装所有补丁」，在同一份 CrossOver Preview 副本中修复原神传送和星铁过场动画。安装成功后，可选择将旧的单补丁副本移到废纸篓。", "Install All Patches in HoYoGames fixes Genshin teleports and Star Rail cutscenes in one CrossOver Preview copy. After installation you can move selected single-patch copies to the Trash."),
+                tr("修复安装所有补丁时可能发生的闪退。安装中断后，再次进入 HoYoGames 会清理未完成的临时副本。", "Fixed a crash when installing all patches. After an interruption, incomplete temporary copies are cleaned up the next time you open HoYoGames."),
+                tr("HSR 补丁改为安装或重新安装时下载最新正式版，使用后自动删除压缩包。查看状态、打开、诊断和移除副本均可离线完成。", "The latest stable HSR patch downloads only on install or reinstall. The archive is deleted after use. Checking status, opening, diagnosing and removing copies work offline."),
+                tr("HoYoGames 启动帮助新增原神 MSync 传送修复，可创建、打开和移除 CrossOver Preview 修复副本。", "HoYoGames Launch Assistant now lets you create, open and remove a CrossOver Preview copy that fixes Genshin Impact teleport issues with MSync."),
+                tr("工具箱可识别被禁用的辅助服务。确认修复后，一次授权即可重新启用和注册服务，并验证版本和 XPC 通信。", "Toolbox detects a disabled helper. Confirm repair to re-enable and register it with one authorization, then verify its version and XPC connection."),
+                tr("诊断日志记录辅助服务的禁用、启用和注册结果，并为注册错误 5 提供排查建议。", "Diagnostics record the helper’s disabled state, re-enablement and registration results, with guidance for registration error 5."),
+                tr("更新 PC 原神教程，新增 PC 星布谷地教程，移除 PC 鸣潮和 MetalFrame 插帧教程。", "Updated the Genshin Impact PC guide, added Petit Planet for PC and removed the Wuthering Waves PC and MetalFrame frame generation guides.")
+            ]),
             Release(version: "4.0.11", entries: [
                 tr("从安装镜像或其他位置运行时，可按提示安装到系统“应用程序”文件夹。", "When launched from a disk image or another location, the app offers to install itself in the system Applications folder."),
                 tr("修复核心功能前先检查安装状态，修复后验证辅助服务是否正常响应，减少重复授权。", "Core feature repair checks the installation first, verifies the helper response afterwards, and reduces repeated authorization prompts."),

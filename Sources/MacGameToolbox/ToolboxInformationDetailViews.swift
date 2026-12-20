@@ -235,8 +235,8 @@ struct TutorialItem: Identifiable {
                 category: .support
             ),
             TutorialItem(
-                title: chinese ? "Mac 玩 PC 原神详细教程" : "Mac PC Genshin Impact Detailed Guide",
-                address: "https://b23.tv/l6ctHlr",
+                title: tr("Mac 玩 PC 原神详细教程", "Genshin Impact for PC on Mac – Detailed Guide"),
+                address: "https://b23.tv/VumU3QQ",
                 category: .games
             ),
             TutorialItem(
@@ -250,13 +250,12 @@ struct TutorialItem: Identifiable {
                 category: .games
             ),
             TutorialItem(
-                title: chinese ? "Mac 玩 PC 鸣潮详细教程" : "Mac PC Wuthering Waves Detailed Guide",
-                address: "https://b23.tv/HTFJ478",
+                title: tr("Mac 玩 PC 星布谷地详细教程", "Petit Planet for PC on Mac – Detailed Guide"),
+                address: "https://b23.tv/8YbEtU4",
                 category: .games
             ),
             TutorialItem(title: chinese ? "Switch 游戏移植 Mac 最简单的教程" : "The Easiest Guide to Porting Switch Games to Mac", address: "https://b23.tv/JKMB60l", category: .games),
             TutorialItem(title: chinese ? "Mac 原生游玩王国之泪/旷野之息详细教程" : "Native Mac Tears of the Kingdom / Breath of the Wild Guide", address: "https://b23.tv/8HWU3AQ", category: .games),
-            TutorialItem(title: chinese ? "MetalFrame 游戏插帧教程" : "MetalFrame Game Frame Generation Guide", address: "https://b23.tv/T436Fv7", category: .games),
             TutorialItem(title: chinese ? "Mac 玩 GalGame 三种方式介绍" : "Three Ways to Play GalGames on Mac", address: "https://b23.tv/h1XPWtM", category: .games),
             TutorialItem(
                 title: chinese ? "问题反馈与日志教程" : "Feedback and Log Tutorial",

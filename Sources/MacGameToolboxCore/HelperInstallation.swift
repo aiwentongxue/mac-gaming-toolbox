@@ -1,6 +1,42 @@
 import Darwin
 import Foundation
 
+/// A missing override is meaningful only in a well-formed, complete system list.
+/// Never retain the list itself: it contains identifiers belonging to unrelated apps.
+public enum HelperLaunchPolicy: String, Sendable {
+    case disabled, enabled, systemDefault, unknown
+
+    public static func parse(_ output: String) -> Self {
+        let lines = output.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        guard let header = lines.first, header.replacingOccurrences(of: " ", with: "") == "disabledservices={",
+              lines.last == "}" else { return .unknown }
+        var result = Self.systemDefault
+        for line in lines.dropFirst().dropLast() {
+            let fields = line.components(separatedBy: "=>")
+            guard fields.count == 2 else { return .unknown }
+            let key = fields[0].trimmingCharacters(in: .whitespaces)
+            guard key == HelperIdentity.serviceName || key == "\"\(HelperIdentity.serviceName)\"" else { continue }
+            guard result == .systemDefault else { return .unknown }
+            switch fields[1].trimmingCharacters(in: CharacterSet(charactersIn: " \t,;")).lowercased() {
+            case "disabled", "true", "1": result = .disabled
+            case "enabled", "false", "0": result = .enabled
+            default: return .unknown
+            }
+        }
+        return result
+    }
+
+    public func issue(over fileOrRegistrationIssue: InstallationIssue?) -> InstallationIssue? {
+        if fileOrRegistrationIssue == .unsafePath || fileOrRegistrationIssue == .unavailable { return fileOrRegistrationIssue }
+        switch self {
+        case .disabled: return .disabled
+        case .unknown: return .unavailable
+        case .systemDefault, .enabled: return fileOrRegistrationIssue
+        }
+    }
+}
+
 /// Only the CLI installer and the authenticated, post-health-check acknowledgement
 /// use this transaction. Paths and service labels never come from an XPC argument.
 public struct HelperInstallation: Sendable {
@@ -20,10 +56,19 @@ public struct HelperInstallation: Sendable {
         let registered: (String) throws -> Bool
         let bootout: (String) throws -> Void
         let bootstrap: (String) throws -> Void
+        let policy: () throws -> HelperLaunchPolicy
+        let setEnabled: (Bool) throws -> Void
+        let record: (String) -> Void
 
         public init(registered: @escaping (String) throws -> Bool,
                     bootout: @escaping (String) throws -> Void,
-                    bootstrap: @escaping (String) throws -> Void) {
+                    bootstrap: @escaping (String) throws -> Void,
+                    policy: @escaping () throws -> HelperLaunchPolicy,
+                    setEnabled: @escaping (Bool) throws -> Void,
+                    record: @escaping (String) -> Void = { _ in }) {
+            self.policy = policy
+            self.setEnabled = setEnabled
+            self.record = record
             self.registered = registered
             self.bootout = bootout
             self.bootstrap = bootstrap
@@ -134,6 +179,9 @@ public struct HelperInstallation: Sendable {
         guard fd >= 0 else { throw systemError("permissions", "open helper directory") }
         defer { close(fd) }
         guard flock(fd, LOCK_EX | LOCK_NB) == 0 else { throw systemError("staging", "installer busy") }
+        // Release the lock at the transaction boundary, even if a child process
+        // still holds a duplicate descriptor between fork and exec.
+        defer { _ = flock(fd, LOCK_UN) }
         return try work()
     }
 
@@ -178,6 +226,7 @@ public struct HelperInstallation: Sendable {
     }
 
     public func install(binary: Data, clientRequirement: String, registration: Registration,
+                        allowEnable: Bool = false,
                         verifyPrevious: (URL) throws -> Void,
                         verify: (URL) throws -> Void) throws {
         try validateDirectories(create: true)
@@ -200,6 +249,12 @@ public struct HelperInstallation: Sendable {
             staged.append(try stage(configuration, at: plist, mode: 0o644, id: id))
             try verify(URL(fileURLWithPath: program.temporary))
 
+            let originalPolicy = try registration.policy()
+            registration.record("print-disabled system: \(label)=\(originalPolicy.rawValue)")
+            guard originalPolicy != .unknown else { throw Failure("policy", "Cannot determine disabled state") }
+            guard originalPolicy != .disabled || allowEnable else {
+                throw Failure("disabled", "Explicit repair required, enable skipped")
+            }
             let wasRegistered = try registration.registered(label)
             // The previous build can legitimately have a different digest. Require a
             // valid, signed program under the same versioned label and matching DR.
@@ -207,7 +262,20 @@ public struct HelperInstallation: Sendable {
                 (try? verifyPrevious(URL(fileURLWithPath: executable))) != nil
             var replaced = [Replacement]()
             var attemptedBootstrap = false
+            var restoreDisabled = false
             do {
+                if originalPolicy == .disabled {
+                    restoreDisabled = true
+                    registration.record("enable requested")
+                    try registration.setEnabled(true)
+                    let confirmed = try registration.policy()
+                    registration.record("enable exit=0, policy=\(confirmed.rawValue)")
+                    guard confirmed == .enabled || confirmed == .systemDefault else {
+                        throw Failure("enable", "Persistent disable override not cleared")
+                    }
+                } else {
+                    registration.record("enable skipped (not disabled)")
+                }
                 if wasRegistered {
                     try registration.bootout(label)
                     guard try !registration.registered(label) else { throw Failure("bootout", "Prior service remains loaded") }
@@ -225,9 +293,13 @@ public struct HelperInstallation: Sendable {
                 }
                 try verify(URL(fileURLWithPath: executable))
                 attemptedBootstrap = true
+                registration.record("bootstrap requested")
                 try registration.bootstrap(plist)
                 guard try registration.registered(label) else { throw Failure("registration", "Service missing after bootstrap") }
+                registration.record("bootstrap exit=0, registration verified")
             } catch let failure {
+                registration.record("transaction failed: \(failure.localizedDescription)")
+                var rollbackErrors: [String] = []
                 do {
                     if attemptedBootstrap, try registration.registered(label) {
                         try registration.bootout(label)
@@ -245,7 +317,19 @@ public struct HelperInstallation: Sendable {
                     }
                 } catch {
                     preserveRecoveryFiles = !replaced.isEmpty
-                    throw Failure("rollback", "Repair required. \(failure.localizedDescription), \(error.localizedDescription)")
+                    rollbackErrors.append(error.localizedDescription)
+                }
+                // Policy rollback is independent of file recovery and applies only
+                // to the current label, if this transaction attempted to enable it.
+                if restoreDisabled {
+                    do {
+                        if try registration.policy() != .disabled { try registration.setEnabled(false) }
+                        guard try registration.policy() == .disabled else { throw Failure("rollback", "Disable not restored") }
+                        registration.record("rollback: original disabled state restored")
+                    } catch { rollbackErrors.append(error.localizedDescription) }
+                }
+                if !rollbackErrors.isEmpty {
+                    throw Failure("rollback", "Repair required. \(failure.localizedDescription), \(rollbackErrors.joined(separator: ", "))")
                 }
                 throw failure
             }

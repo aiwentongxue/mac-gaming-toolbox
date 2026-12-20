@@ -16,6 +16,8 @@ private final class InstallationFixture {
     var registered: Set<String> = []
     var events: [String] = []
     var failureCount = 0
+    var policy = HelperLaunchPolicy.systemDefault
+    var ignoreEnable = false
     var skipRegistration = false
     var onBootout: (() throws -> Void)?
 
@@ -47,12 +49,17 @@ private final class InstallationFixture {
                     throw Failure("bootstrap", "Simulated failure")
                 }
                 if !self.skipRegistration { self.registered.insert(self.label) }
+            },
+            policy: { self.policy },
+            setEnabled: { enabled in
+                self.events.append(enabled ? "enable" : "disable")
+                if !self.ignoreEnable { self.policy = enabled ? .enabled : .disabled }
             })
     }
 
-    func install(_ signature: String = "signed", invalidSignature: Bool = false) throws {
+    func install(_ signature: String = "signed", invalidSignature: Bool = false, allowEnable: Bool = false) throws {
         try installation.install(binary: Data(signature.utf8), clientRequirement: "valid-app",
-                                 registration: registration,
+                                 registration: registration, allowEnable: allowEnable,
                                  verifyPrevious: { url in
             let previous = try String(contentsOf: url, encoding: .utf8)
             guard previous.hasPrefix("signed") else { throw Failure("signature", "Corrupt prior build") }
@@ -75,6 +82,95 @@ private final class InstallationFixture {
 }
 
 @Suite struct HelperInstallationTests {
+    @Test func onlyCurrentLabelControlsPersistentState() {
+        let key = HelperIdentity.serviceName
+        let others = """
+        disabled services = {
+            "\(key)0" => disabled
+            "com.iven.macgametoolbox.appdrop.helper" => disabled
+            "com.iven.macgametoolbox.helper.v11" => disabled
+        """
+        #expect(HelperLaunchPolicy.parse(others + "\n}") == .systemDefault)
+        for value in ["disabled", "true", "1"] {
+            #expect(HelperLaunchPolicy.parse(others + "\n\t\"\(key)\" => \(value)\n}") == .disabled)
+        }
+        for value in ["enabled", "false", "0"] {
+            #expect(HelperLaunchPolicy.parse(others + "\n\t\(key) => \(value)\n}") == .enabled)
+        }
+        for invalid in ["", "permission denied", others, others + "\n\(key) => ???\n}",
+                        others + "\n\(key) => enabled\n\(key) => disabled\n}"] {
+            #expect(HelperLaunchPolicy.parse(invalid) == .unknown)
+        }
+        #expect(HelperLaunchPolicy.disabled.issue(over: .missing) == .disabled)
+        #expect(HelperLaunchPolicy.disabled.issue(over: .registration) == .disabled)
+        #expect(HelperLaunchPolicy.disabled.issue(over: .unsafePath) == .unsafePath)
+        #expect(HelperLaunchPolicy.unknown.issue(over: nil) == .unavailable)
+        #expect(HelperLaunchPolicy.enabled.issue(over: .registration) == .registration)
+        #expect(HelperLaunchPolicy.systemDefault.issue(over: .missing) == .missing)
+    }
+
+    @Test func readRealSystemPolicyWithoutChanges() async throws {
+        let result = try await ProcessCommandRunner().runCapturing("/bin/launchctl", arguments: ["print-disabled", "system"])
+        #expect(result.exitCode == 0)
+        #expect(HelperLaunchPolicy.parse(result.outputString) != .unknown)
+    }
+
+    @Test func cleanerDisabledOrRemovedHelperRequiresExplicitRepair() throws {
+        for removeFiles in [false, true] {
+            let fixture = try InstallationFixture()
+            try fixture.install()
+            fixture.registered.remove(fixture.label)
+            fixture.policy = .disabled
+            fixture.events = []
+            if removeFiles {
+                for file in [fixture.executable, fixture.plist, fixture.requirement, fixture.pending] {
+                    try FileManager.default.removeItem(at: file)
+                }
+            }
+            #expect(throws: HelperInstallation.Failure.self) { try fixture.install() }
+            #expect(fixture.events.isEmpty)
+            #expect(fixture.policy == .disabled)
+            try fixture.install("signed repaired", allowEnable: true)
+            #expect(fixture.events == ["enable", "start"])
+            #expect(fixture.policy == .enabled && fixture.registered == [fixture.label])
+            #expect(try fixture.installation.validatedRequirement() == "valid-app")
+        }
+    }
+
+    @Test func cannotChangePolicyWithoutValidSignatureOrKnownState() throws {
+        let fixture = try InstallationFixture()
+        fixture.policy = .disabled
+        #expect(throws: HelperInstallation.Failure.self) { try fixture.install(invalidSignature: true, allowEnable: true) }
+        fixture.policy = .unknown
+        #expect(throws: HelperInstallation.Failure.self) { try fixture.install(allowEnable: true) }
+        #expect(fixture.events.isEmpty)
+    }
+
+    @Test func blockedEnableDoesNotBootstrap() throws {
+        let fixture = try InstallationFixture()
+        fixture.policy = .disabled
+        fixture.ignoreEnable = true
+        #expect(throws: HelperInstallation.Failure.self) { try fixture.install(allowEnable: true) }
+        #expect(fixture.events == ["enable"])
+        #expect(!FileManager.default.fileExists(atPath: fixture.executable.path))
+    }
+
+    @Test func failedRegistrationRestoresPriorDisabledFlagAndFiles() throws {
+        let fixture = try InstallationFixture()
+        try fixture.install()
+        let id = try fixture.installation.pendingID()
+        fixture.registered = ["com.iven.macgametoolbox.appdrop.helper"]
+        fixture.events = []
+        fixture.policy = .disabled
+        fixture.failureCount = 1
+        #expect(throws: HelperInstallation.Failure.self) { try fixture.install("signed changed", allowEnable: true) }
+        #expect(fixture.policy == .disabled)
+        #expect(fixture.events == ["enable", "start", "disable"])
+        #expect(try fixture.installation.pendingID() == id)
+        #expect(try String(contentsOf: fixture.executable, encoding: .utf8) == "signed")
+        #expect(fixture.registered == ["com.iven.macgametoolbox.appdrop.helper"])
+    }
+
     @Test func firstInstallAndRepeatRepair() throws {
         let fixture = try InstallationFixture()
         try fixture.install()
@@ -85,6 +181,21 @@ private final class InstallationFixture {
         #expect(try fixture.installation.pendingID() != first)
         #expect(fixture.events == ["start", "stop " + fixture.label, "start"])
         #expect(try String(contentsOf: fixture.executable, encoding: .utf8) == "signed again")
+    }
+
+    @Test func immediateRepairAfterFailureReleasesInstallerLock() throws {
+        let fixture = try InstallationFixture()
+        for _ in 0..<20 {
+            fixture.failureCount = 1
+            do {
+                try fixture.install()
+                Issue.record("A rejected bootstrap succeeded")
+            } catch let error as HelperInstallation.Failure {
+                #expect(error.stage == "bootstrap")
+            }
+            try fixture.install()
+            #expect(fixture.registered == [fixture.label])
+        }
     }
 
     @Test func rejectedStageCannotStopRunningService() throws {

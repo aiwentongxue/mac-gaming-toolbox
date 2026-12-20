@@ -21,6 +21,10 @@
 		A41100000000000000000004 /* DiagnosticPrivacy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41100000000000000000004 /* DiagnosticPrivacy.swift */; };
 		A41100000000000000000003 /* HelperInstallation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41100000000000000000003 /* HelperInstallation.swift */; };
 		A41100000000000000000002 /* ApplicationInstallation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41100000000000000000002 /* ApplicationInstallation.swift */; };
+		A41200000000000000000003 /* GenshinMSyncPatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41200000000000000000003 /* GenshinMSyncPatch.swift */; };
+		A41200000000000000000006 /* HSRRelease.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41200000000000000000006 /* HSRRelease.swift */; };
+		A41200000000000000000007 /* HoYoPatchService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41200000000000000000007 /* HoYoPatchService.swift */; };
+		A41200000000000000000008 /* HoYoPatchInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41200000000000000000008 /* HoYoPatchInstaller.swift */; };
 		A41100000000000000000001 /* PrivilegedHelperCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41100000000000000000001 /* PrivilegedHelperCoordinator.swift */; };
 		A41100000000000000000000 /* ToolboxTrust.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41100000000000000000000 /* ToolboxTrust.swift */; };
 		A10000000000000000000009 /* MacGameToolboxApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000001 /* MacGameToolboxApp.swift */; };
@@ -28,6 +32,7 @@
 		A1000000000000000000000B /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000003 /* DashboardView.swift */; };
 		A1000000000000000000000D /* InformationViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000005 /* InformationViews.swift */; };
 		A1000000000000000000000E /* PrivilegedHelperClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000006 /* PrivilegedHelperClient.swift */; };
+		A41200000000000000000004 /* Version412Translations.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41200000000000000000004 /* Version412Translations.swift */; };
 		A41100000000000000000006 /* HelperTranslations.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41100000000000000000006 /* HelperTranslations.swift */; };
 		A41100000000000000000005 /* InstallationGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41100000000000000000005 /* InstallationGuide.swift */; };
 		A1000000000000000000000F /* MacGameToolboxPrivilegedHelper in Embed Privileged Helper */ = {isa = PBXBuildFile; fileRef = F40000000000000000000002 /* MacGameToolboxPrivilegedHelper */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
@@ -46,8 +51,10 @@
 		A10000000000000000000023 /* ToolboxMaintenanceDetailViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2000000000000000000000F /* ToolboxMaintenanceDetailViews.swift */; };
 		A10000000000000000000024 /* ToolboxInformationDetailViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000010 /* ToolboxInformationDetailViews.swift */; };
 		A10000000000000000000025 /* ToolboxDetailRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000011 /* ToolboxDetailRouter.swift */; };
+		A41200000000000000000001 /* GenshinMSyncPatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41200000000000000000001 /* GenshinMSyncPatchView.swift */; };
 		A10000000000000000000026 /* HSRMediaPatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000012 /* HSRMediaPatchView.swift */; };
-		A10000000000000000000027 /* HSR-Media-Patch-v1.2.0.zip in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000013 /* HSR-Media-Patch-v1.2.0.zip */; };
+		A41200000000000000000002 /* Genshin-MSync-Patch-v1.0.0.zip in Resources */ = {isa = PBXBuildFile; fileRef = F41200000000000000000002 /* Genshin-MSync-Patch-v1.0.0.zip */; };
+		A10000000000000000000027 /* HSRMediaPatch in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000013 /* HSRMediaPatch */; };
 		A10000000000000000000030 /* AppDropCore in Frameworks */ = {isa = PBXBuildFile; productRef = P30000000000000000000001 /* AppDropCore */; };
 		A10000000000000000000031 /* com.iven.macgametoolbox.appdrop.helper.plist in Resources */ = {isa = PBXBuildFile; fileRef = F30000000000000000000006 /* com.iven.macgametoolbox.appdrop.helper.plist */; };
 		A10000000000000000000032 /* AppDropHelper.app in Embed AppDrop Helper */ = {isa = PBXBuildFile; fileRef = F60000000000000000000001 /* AppDropHelper.app */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -141,6 +148,10 @@
 		F41100000000000000000004 /* DiagnosticPrivacy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticPrivacy.swift; sourceTree = "<group>"; };
 		F41100000000000000000003 /* HelperInstallation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelperInstallation.swift; sourceTree = "<group>"; };
 		F41100000000000000000002 /* ApplicationInstallation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplicationInstallation.swift; sourceTree = "<group>"; };
+		F41200000000000000000003 /* GenshinMSyncPatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenshinMSyncPatch.swift; sourceTree = "<group>"; };
+		F41200000000000000000006 /* HSRRelease.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HSRRelease.swift; sourceTree = "<group>"; };
+		F41200000000000000000007 /* HoYoPatchService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoYoPatchService.swift; sourceTree = "<group>"; };
+		F41200000000000000000008 /* HoYoPatchInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoYoPatchInstaller.swift; sourceTree = "<group>"; };
 		F41100000000000000000001 /* PrivilegedHelperCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivilegedHelperCoordinator.swift; sourceTree = "<group>"; };
 		F41100000000000000000000 /* ToolboxTrust.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolboxTrust.swift; sourceTree = "<group>"; };
 		F1000000000000000000000A /* MetalHUDPresetStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalHUDPresetStore.swift; sourceTree = "<group>"; };
@@ -150,6 +161,7 @@
 		F20000000000000000000003 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
 		F20000000000000000000005 /* InformationViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InformationViews.swift; sourceTree = "<group>"; };
 		F20000000000000000000006 /* PrivilegedHelperClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivilegedHelperClient.swift; sourceTree = "<group>"; };
+		F41200000000000000000004 /* Version412Translations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Version412Translations.swift; sourceTree = "<group>"; };
 		F41100000000000000000006 /* HelperTranslations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelperTranslations.swift; sourceTree = "<group>"; };
 		F41100000000000000000005 /* InstallationGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstallationGuide.swift; sourceTree = "<group>"; };
 		F20000000000000000000007 /* DiagnosticsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticsService.swift; sourceTree = "<group>"; };
@@ -163,8 +175,10 @@
 		F2000000000000000000000F /* ToolboxMaintenanceDetailViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolboxMaintenanceDetailViews.swift; sourceTree = "<group>"; };
 		F20000000000000000000010 /* ToolboxInformationDetailViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolboxInformationDetailViews.swift; sourceTree = "<group>"; };
 		F20000000000000000000011 /* ToolboxDetailRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolboxDetailRouter.swift; sourceTree = "<group>"; };
+		F41200000000000000000001 /* GenshinMSyncPatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenshinMSyncPatchView.swift; sourceTree = "<group>"; };
 		F20000000000000000000012 /* HSRMediaPatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HSRMediaPatchView.swift; sourceTree = "<group>"; };
-		F20000000000000000000013 /* HSR-Media-Patch-v1.2.0.zip */ = {isa = PBXFileReference; lastKnownFileType = archive.zip; path = "HSRMediaPatch/HSR-Media-Patch-v1.2.0.zip"; sourceTree = "<group>"; };
+		F41200000000000000000002 /* Genshin-MSync-Patch-v1.0.0.zip */ = {isa = PBXFileReference; lastKnownFileType = archive.zip; path = "GenshinMSyncPatch/Genshin-MSync-Patch-v1.0.0.zip"; sourceTree = "<group>"; };
+		F20000000000000000000013 /* HSRMediaPatch */ = {isa = PBXFileReference; lastKnownFileType = folder; path = HSRMediaPatch; sourceTree = "<group>"; };
 		F30000000000000000000001 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		F30000000000000000000003 /* App-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "App-Info.plist"; sourceTree = "<group>"; };
 		F30000000000000000000004 /* AppDropHelper-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "AppDropHelper-Info.plist"; sourceTree = "<group>"; };
@@ -277,6 +291,10 @@
 				F41100000000000000000004 /* DiagnosticPrivacy.swift */,
 				F41100000000000000000003 /* HelperInstallation.swift */,
 				F41100000000000000000002 /* ApplicationInstallation.swift */,
+				F41200000000000000000003 /* GenshinMSyncPatch.swift */,
+				F41200000000000000000006 /* HSRRelease.swift */,
+				F41200000000000000000007 /* HoYoPatchService.swift */,
+				F41200000000000000000008 /* HoYoPatchInstaller.swift */,
 				F41100000000000000000001 /* PrivilegedHelperCoordinator.swift */,
 				F41100000000000000000000 /* ToolboxTrust.swift */,
 				F1000000000000000000000A /* MetalHUDPresetStore.swift */,
@@ -294,6 +312,7 @@
 				F20000000000000000000003 /* DashboardView.swift */,
 				F20000000000000000000005 /* InformationViews.swift */,
 				F20000000000000000000006 /* PrivilegedHelperClient.swift */,
+				F41200000000000000000004 /* Version412Translations.swift */,
 				F41100000000000000000006 /* HelperTranslations.swift */,
 				F41100000000000000000005 /* InstallationGuide.swift */,
 				F20000000000000000000007 /* DiagnosticsService.swift */,
@@ -308,8 +327,10 @@
 				F2000000000000000000000F /* ToolboxMaintenanceDetailViews.swift */,
 				F20000000000000000000010 /* ToolboxInformationDetailViews.swift */,
 				F20000000000000000000011 /* ToolboxDetailRouter.swift */,
+				F41200000000000000000001 /* GenshinMSyncPatchView.swift */,
 				F20000000000000000000012 /* HSRMediaPatchView.swift */,
-				F20000000000000000000013 /* HSR-Media-Patch-v1.2.0.zip */,
+				F41200000000000000000002 /* Genshin-MSync-Patch-v1.0.0.zip */,
+				F20000000000000000000013 /* HSRMediaPatch */,
 			);
 			name = MacGameToolbox;
 			path = Sources/MacGameToolbox;
@@ -503,7 +524,8 @@
 			files = (
 				A10000000000000000000017 /* Assets.xcassets in Resources */,
 				C90000000000000000000001 /* AppIcon.icon in Resources */,
-				A10000000000000000000027 /* HSR-Media-Patch-v1.2.0.zip in Resources */,
+				A41200000000000000000002 /* Genshin-MSync-Patch-v1.0.0.zip in Resources */,
+				A10000000000000000000027 /* HSRMediaPatch in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -541,6 +563,10 @@
 				A41100000000000000000004 /* DiagnosticPrivacy.swift in Sources */,
 				A41100000000000000000003 /* HelperInstallation.swift in Sources */,
 				A41100000000000000000002 /* ApplicationInstallation.swift in Sources */,
+				A41200000000000000000003 /* GenshinMSyncPatch.swift in Sources */,
+				A41200000000000000000006 /* HSRRelease.swift in Sources */,
+				A41200000000000000000007 /* HoYoPatchService.swift in Sources */,
+				A41200000000000000000008 /* HoYoPatchInstaller.swift in Sources */,
 				A41100000000000000000001 /* PrivilegedHelperCoordinator.swift in Sources */,
 				A41100000000000000000000 /* ToolboxTrust.swift in Sources */,
 				A1000000000000000000001D /* MetalHUDPresetStore.swift in Sources */,
@@ -550,6 +576,7 @@
 				A1000000000000000000000B /* DashboardView.swift in Sources */,
 				A1000000000000000000000D /* InformationViews.swift in Sources */,
 				A1000000000000000000000E /* PrivilegedHelperClient.swift in Sources */,
+				A41200000000000000000004 /* Version412Translations.swift in Sources */,
 				A41100000000000000000006 /* HelperTranslations.swift in Sources */,
 				A41100000000000000000005 /* InstallationGuide.swift in Sources */,
 				A10000000000000000000012 /* DiagnosticsService.swift in Sources */,
@@ -562,6 +589,7 @@
 				A10000000000000000000023 /* ToolboxMaintenanceDetailViews.swift in Sources */,
 				A10000000000000000000024 /* ToolboxInformationDetailViews.swift in Sources */,
 				A10000000000000000000025 /* ToolboxDetailRouter.swift in Sources */,
+				A41200000000000000000001 /* GenshinMSyncPatchView.swift in Sources */,
 				A10000000000000000000026 /* HSRMediaPatchView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -664,14 +692,14 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 4.0.11;
+				CURRENT_PROJECT_VERSION = 4.0.12;
 				DEVELOPMENT_TEAM = HP5WBFL9G3;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_DEBUG_DYLIB = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Config/App-Info.plist";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 4.0.11;
+				MARKETING_VERSION = 4.0.12;
 				PRODUCT_BUNDLE_IDENTIFIER = com.iven.macgametoolbox;
 				PRODUCT_NAME = "Mac 游戏工具箱";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -689,12 +717,12 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 4.0.11;
+				CURRENT_PROJECT_VERSION = 4.0.12;
 				DEVELOPMENT_TEAM = HP5WBFL9G3;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Config/App-Info.plist";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 4.0.11;
+				MARKETING_VERSION = 4.0.12;
 				PRODUCT_BUNDLE_IDENTIFIER = com.iven.macgametoolbox;
 				PRODUCT_NAME = "Mac 游戏工具箱";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -781,12 +809,12 @@
 				CODE_SIGN_ENTITLEMENTS = Config/AppDropHelper.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4.0.11;
+				CURRENT_PROJECT_VERSION = 4.0.12;
 				DEVELOPMENT_TEAM = HP5WBFL9G3;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Config/AppDropHelper-Info.plist";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 4.0.11;
+				MARKETING_VERSION = 4.0.12;
 				PRODUCT_BUNDLE_IDENTIFIER = com.iven.macgametoolbox.appdrop.helper;
 				PRODUCT_NAME = AppDropHelper;
 				SKIP_INSTALL = YES;
@@ -803,12 +831,12 @@
 				CODE_SIGN_ENTITLEMENTS = Config/AppDropHelper.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4.0.11;
+				CURRENT_PROJECT_VERSION = 4.0.12;
 				DEVELOPMENT_TEAM = HP5WBFL9G3;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Config/AppDropHelper-Info.plist";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 4.0.11;
+				MARKETING_VERSION = 4.0.12;
 				PRODUCT_BUNDLE_IDENTIFIER = com.iven.macgametoolbox.appdrop.helper;
 				PRODUCT_NAME = AppDropHelper;
 				SKIP_INSTALL = YES;

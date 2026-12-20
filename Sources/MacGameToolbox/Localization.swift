@@ -92,6 +92,7 @@ enum AppLanguage {
             // `currentLanguage` never returns .system, but keep this case future-safe.
             return english
         default:
+            if let update = version412Translations[chinese]?[language] { return update }
             if let current = helperTranslations[chinese]?[language]
                 ?? installationTranslations[chinese]?[language]
                 ?? version411Translations[chinese]?[language] { return current }

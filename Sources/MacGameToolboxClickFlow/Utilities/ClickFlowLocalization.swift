@@ -36,17 +36,23 @@ enum ClickFlowL10n {
         )
     }
 
+    private static func bundle(for language: ClickFlowLanguage) -> Bundle? {
+        // SwiftPM normalizes zh-Hans and zh-Hant to lowercase. Xcode retains the script casing.
+        let name = language.rawValue
+        let url = resourceBundle.url(forResource: name, withExtension: "lproj")
+            ?? resourceBundle.url(forResource: name.lowercased(), withExtension: "lproj")
+        return url.flatMap(Bundle.init(url:))
+    }
+
     private static func localizedFormat(for key: String, language: ClickFlowLanguage) -> String {
-        guard let path = resourceBundle.path(forResource: language.rawValue, ofType: "lproj"),
-              let languageBundle = Bundle(path: path) else {
+        guard let languageBundle = bundle(for: language) else {
             return resourceBundle.localizedString(forKey: key, value: key, table: nil)
         }
         return languageBundle.localizedString(forKey: key, value: key, table: nil)
     }
 
     static func catalog(for language: ClickFlowLanguage) -> [String: String] {
-        guard let path = resourceBundle.path(forResource: language.rawValue, ofType: "lproj"),
-              let languageBundle = Bundle(path: path),
+        guard let languageBundle = bundle(for: language),
               let stringsURL = languageBundle.url(forResource: "Localizable", withExtension: "strings"),
               let data = try? Data(contentsOf: stringsURL),
               let catalog = try? PropertyListSerialization.propertyList(from: data, format: nil)

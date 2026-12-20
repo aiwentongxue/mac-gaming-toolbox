@@ -29,6 +29,7 @@ final class AppModel: ObservableObject {
         case .checking: return tr("正在检查辅助服务", "Checking helper")
         case .installing: return tr("正在安装辅助服务", "Installing helper")
         case .repairing: return tr("正在修复核心功能", "Repairing core features")
+        case .registeredIdle: return tr("辅助服务已注册，当前空闲。", "The helper is registered and currently idle.")
         case .healthy: return tr("辅助服务运行正常", "Helper is healthy")
         case .cancelled: return toolboxMessage(ToolboxError.authorizationCancelled)
         case .issue(let issue): return toolboxMessage(ToolboxError.installation(issue))

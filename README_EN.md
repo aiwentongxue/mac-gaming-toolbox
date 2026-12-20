@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | [English](README_EN.md)
 
-Mac Gaming Toolbox is a native SwiftUI macOS app for common Mac gaming tasks. Version 4.0.11 adds installation guidance and verifies the privileged helper after repair. The app supports nine languages, Intel and Apple silicon.
+Mac Gaming Toolbox is a native SwiftUI macOS app for common Mac gaming tasks. Version 4.0.12 adds the Genshin Impact MSync teleport fix and supports recovery of a disabled privileged helper. The app supports nine languages, Intel and Apple silicon.
 
 ## Features
 
@@ -21,6 +21,26 @@ Mac Gaming Toolbox is a native SwiftUI macOS app for common Mac gaming tasks. Ve
 - AppDrop stores data independently at `~/Library/Application Support/MacGameToolbox/AppDrop` and does not read or modify standalone AppDrop data. Background checks use a dedicated user-level helper that is registered only when enabled in AppDrop Settings.
 - AppDrop supports Simplified Chinese, Traditional Chinese, English, Japanese, Korean, German, French, Spanish, and Portuguese. Settings provides separate notification permission, status, and test controls for the toolbox and background helper. After authorization is restored, prices are rechecked before still-valid missed drops are submitted in one summary.
 
+### Install All Patches
+
+Quit CrossOver and your games. Choose Install All Patches below Current Status in HoYoGames Launch Assistant. Use an unmodified CrossOver Preview 20261211 (27.0.0.41428) on Apple silicon. Toolbox creates one temporary copy, applies both fixes and verifies the signature, ARM64 Wine and the x86_64 media runtime before publishing `CrossOver Preview-HoYoGames.app`. You can retry an unsuccessful installation without losing an existing copy.
+
+Choose Open Patched App. Keep using your existing ARM64 Wine bottle with MSync for Genshin and your x86_64 bottle for Star Rail. The installer leaves bottle settings and game files unchanged.
+
+Existing single-patch copies are kept by default. After installation, choose Clean Up Old Copies, select the Preview copies to remove and confirm. Toolbox rechecks the path, receipt and signature before moving each selection to the Trash. Unverified copies, stable CrossOver and bottles are preserved.
+
+### Star Rail cutscene fix
+
+The single HSR patch supports stable CrossOver 26.3 (26.3.0.39832) and Preview builds 27.0.0.41073, 41303 and 41428. Only installing or reinstalling the HSR or combined patch downloads the latest stable [HSR-Media-Patch](https://github.com/aiwentongxue/HSR-Media-Patch/releases/latest). Toolbox verifies the release digest, media files and layout, then clears temporary files on success, failure or cancellation. Checking status, opening copies, running diagnostics, viewing logs and removing copies work offline.
+
+The media tools use `install_name_tool` and `otool`. Install Command Line Tools when prompted by macOS. Apple silicon Macs also need support for running x86_64 programs. Logs are under `~/Library/Logs/HSR-Media-Patch/`. New receipts are stored in `~/Library/Application Support/MacGameToolbox/HoYoGames/`. Earlier HSR copies are identified by their manifests and signatures.
+
+### Genshin Impact MSync teleport fix
+
+Quit CrossOver Preview and the game. In HoYoGames Launch Assistant, select Install Patched Copy, then Open Patched App. Enable MSync in your existing ARM64 Wine bottle. The bundled [Genshin MSync Patch 1.0.0](https://github.com/aiwentongxue/Genshin-MSync-Patch/releases/tag/v1.0.0) works offline with Preview 20261211 (27.0.0.41428) on Apple silicon. Removing the verified copy moves it to the Trash and keeps the original application and bottles.
+
+If the system helper is disabled, check background item restrictions and cleanup utilities. Use Help → Repair Core Features to confirm re-enabling the toolbox helper. If registration fails with error 5, export diagnostics before trying again.
+
 ## System Requirements
 
 - macOS 14 or later.
@@ -33,7 +53,7 @@ Mac Gaming Toolbox is a native SwiftUI macOS app for common Mac gaming tasks. Ve
 
 ### Download the DMG
 
-Download `MacGameToolbox-4.0.11.dmg` from the [Releases](https://github.com/aiwentongxue/mac-gaming-toolbox/releases) and drag the app to Applications. The same Universal installer includes both `x86_64` and `arm64`; no separate download is needed for each chip. The app is signed with an Apple Development identity and is not notarized by Apple. The Release also includes a SHA-256 checksum file and a verification report.
+Download `MacGameToolbox-4.0.12.dmg` from the [Releases](https://github.com/aiwentongxue/mac-gaming-toolbox/releases) and drag the app to Applications. The same Universal installer includes both `x86_64` and `arm64`; no separate download is needed for each chip. The app is signed with an Apple Development identity and is not notarized by Apple. The Release also includes a SHA-256 checksum file and a verification report.
 
 ### Build the App from Source
 

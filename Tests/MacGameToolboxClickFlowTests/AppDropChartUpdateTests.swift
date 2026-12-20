@@ -9,22 +9,26 @@ import AppDropCore
         let defaults = UserDefaults.standard
         let old = defaults.object(forKey: AppLanguage.preferenceKey)
         defer { if let old { defaults.set(old, forKey: AppLanguage.preferenceKey) } else { defaults.removeObject(forKey: AppLanguage.preferenceKey) } }
-        let expected = ["https://b23.tv/JKMB60l", "https://b23.tv/8HWU3AQ", "https://b23.tv/T436Fv7", "https://b23.tv/h1XPWtM"]
-        let original = ["https://b23.tv/pEOGX4P", "https://b23.tv/RiWoTPB", "https://b23.tv/V5xIKy4", "https://b23.tv/8l2dLbN", "https://b23.tv/l6ctHlr", "https://b23.tv/rQPbRDD", "https://b23.tv/B8Fb50K", "https://b23.tv/HTFJ478", "https://b23.tv/1UfRohG", "https://b23.tv/dV7YBJQ", "https://youtube.com/channel/UC0TgypOLHt2fXboVw34SKVQ"]
-        for language in [AppLanguage.Preference.simplifiedChinese, .english] {
+        let leading = ["qW8NuD7", "pEOGX4P", "RiWoTPB", "V5xIKy4", "8l2dLbN"]
+        let games = ["VumU3QQ", "rQPbRDD", "B8Fb50K", "8YbEtU4", "JKMB60l", "8HWU3AQ", "h1XPWtM"]
+        let trailing = ["1UfRohG", "dV7YBJQ"]
+        let expected = (leading + games + trailing).map { "https://b23.tv/" + $0 }
+            + ["https://youtube.com/channel/UC0TgypOLHt2fXboVw34SKVQ"]
+        for language in AppLanguage.Preference.allCases where language != .system {
             defaults.set(language.rawValue, forKey: AppLanguage.preferenceKey)
             let all = TutorialItem.all
-            XCTAssertEqual(all.count, 16)
-            XCTAssertEqual(Set(all.map(\.id)).count, 16)
-            XCTAssertEqual(all.first?.address, "https://b23.tv/qW8NuD7")
+            XCTAssertEqual(all.map(\.address), expected)
+            XCTAssertEqual(Set(all.map(\.id)).count, 15)
             XCTAssertEqual(all.first?.category, .gettingStarted)
-            XCTAssertEqual(all.filter { original.contains($0.address) }.map(\.address), original)
-            let anchor = try XCTUnwrap(all.firstIndex { $0.address == "https://b23.tv/HTFJ478" })
-            XCTAssertEqual(Array(all[(anchor+1)...(anchor+4)]).map(\.address), expected)
-            XCTAssertTrue(all[(anchor+1)...(anchor+4)].allSatisfy { $0.category == .games })
-            XCTAssertEqual(TutorialItem.filtered(search: "  MetalFrame  ", category: .all).map(\.address), [expected[2]])
-            XCTAssertTrue(TutorialItem.filtered(search: "MetalFrame", category: .support).isEmpty)
-            XCTAssertEqual(TutorialItem.filtered(search: "", category: .games).suffix(4).map(\.address), expected)
+            let category = TutorialItem.filtered(search: "", category: .games)
+            XCTAssertEqual(category.map(\.address), games.map { "https://b23.tv/" + $0 })
+            let petitPlanet = try XCTUnwrap(category.first { $0.address == "https://b23.tv/8YbEtU4" })
+            let search = "  \(petitPlanet.title)  "
+            XCTAssertEqual(TutorialItem.filtered(search: search, category: .all).map(\.address), [petitPlanet.address])
+            XCTAssertTrue(TutorialItem.filtered(search: search, category: .support).isEmpty)
+            for removed in ["MetalFrame", "鸣潮", "Wuthering Waves"] {
+                XCTAssertTrue(TutorialItem.filtered(search: removed, category: .all).isEmpty)
+            }
             XCTAssertTrue(all.allSatisfy { $0.url.scheme == "https" })
         }
     }
