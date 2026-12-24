@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | [English](README_EN.md)
 
-Mac 游戏工具箱是一款原生 SwiftUI macOS 应用。4.0.12 内置原神 MSync 传送修复补丁，可检测和恢复被禁用的系统辅助服务。支持九种语言和 Intel、Apple Silicon 两种架构。
+Mac 游戏工具箱是一款原生 SwiftUI macOS 应用。4.0.13 的 HoYoGames 启动帮助支持 CrossOver Preview 20261223，可单独或合并安装原神 MSync 传送修复和星铁过场动画修复。支持九种语言和 Intel、Apple Silicon 两种架构。
 
 ## 功能
 
@@ -23,7 +23,7 @@ Mac 游戏工具箱是一款原生 SwiftUI macOS 应用。4.0.12 内置原神 MS
 
 ### 安装所有补丁
 
-在「HoYoGames 启动帮助」的「当前状态」下方，选择「安装所有补丁」。请先退出游戏和 CrossOver。此功能需要 Apple 芯片 Mac 和未修改的 CrossOver Preview 20261211（27.0.0.41428）。工具箱会在同一份临时副本中应用原神和星铁两项修复。签名、ARM64 Wine 和 x86_64 媒体组件都验证通过后，才会生成 `CrossOver Preview-HoYoGames.app`。
+在「HoYoGames 启动帮助」的「当前状态」下方，选择「安装所有补丁」。请先退出游戏和 CrossOver。此功能需要 Apple 芯片 Mac 和未修改的 CrossOver Preview 20261223（27.0.0.41531）或 20261211（27.0.0.41428）。工具箱会在同一份临时副本中应用原神和星铁两项修复。签名、ARM64 Wine 和 x86_64 媒体组件都验证通过后，才会生成 `CrossOver Preview-HoYoGames.app`。原版更新后，选择「重新安装」可将已验证的二合一副本更新至新构建。
 
 通过「打开修复版」启动副本。原神继续使用启用 MSync 的 ARM64 Wine 容器，星铁使用原来的 x86_64 容器。工具箱不会切换容器架构或修改游戏文件。安装失败时保留已有副本，可以重试。
 
@@ -31,13 +31,13 @@ Mac 游戏工具箱是一款原生 SwiftUI macOS 应用。4.0.12 内置原神 MS
 
 ### 星铁过场动画黑屏修复
 
-单独安装支持 CrossOver 26.3（26.3.0.39832）和 Preview 27.0.0.41073、41303、41428。安装和重新安装星铁或合并补丁时，从 [HSR-Media-Patch](https://github.com/aiwentongxue/HSR-Media-Patch/releases/latest) 获取最新正式版，核对发布摘要、媒体文件和运行时结构。安装结束、失败或取消后自动清理临时文件。查看状态、打开副本、运行诊断、查看日志和移除副本均可离线完成。
+单独安装支持 CrossOver 26.3（26.3.0.39832）和 Preview 27.0.0.41073、41303、41428、41531。安装和重新安装星铁或合并补丁时，从 [HSR-Media-Patch](https://github.com/aiwentongxue/HSR-Media-Patch/releases/latest) 获取最新正式版，核对发布摘要、媒体文件和运行时结构。安装结束、失败或取消后自动清理临时文件。查看状态、打开副本、运行诊断、查看日志和移除副本均可离线完成。
 
 媒体组件的安装使用系统开发工具 `install_name_tool` 和 `otool`，请按 macOS 提示安装命令行工具。Apple 芯片 Mac 还需能运行 x86_64 程序。诊断日志保存在 `~/Library/Logs/HSR-Media-Patch/`。新版安装记录保存在 `~/Library/Application Support/MacGameToolbox/HoYoGames/`。旧版 HSR 副本按原安装清单和签名识别。
 
 ### 原神 MSync 传送修复
 
-在 HoYoGames 启动帮助中，退出 CrossOver Preview 和游戏后，点击“安装修复副本”。通过“打开修复版”启动新副本，在 ARM64 Wine 容器中启用 MSync。仅支持 Apple 芯片 Mac 上的 Preview 20261211（27.0.0.41428）。内置 [Genshin MSync Patch 1.0.0](https://github.com/aiwentongxue/Genshin-MSync-Patch/releases/tag/v1.0.0)，可离线安装，保留原版和已有容器。确认移除时，只将安装记录和签名匹配的修复副本移到废纸篓。
+在 HoYoGames 启动帮助中，退出 CrossOver Preview 和游戏后，点击“安装修复副本”。通过“打开修复版”启动新副本，在 ARM64 Wine 容器中启用 MSync。仅支持 Apple 芯片 Mac 上的 Preview 20261223（27.0.0.41531）或 20261211（27.0.0.41428）。内置 [Genshin MSync Patch 1.1.0](https://github.com/aiwentongxue/Genshin-MSync-Patch/releases/tag/v1.1.0)，可离线安装，保留原版和已有容器。升级原神单补丁副本时，先选择「恢复／移除」，再安装新副本。确认移除时，只将安装记录和签名匹配的修复副本移到废纸篓。
 
 ## 系统要求
 
@@ -51,7 +51,7 @@ Mac 游戏工具箱是一款原生 SwiftUI macOS 应用。4.0.12 内置原神 MS
 
 ### 下载安装包
 
-从 [Releases](https://github.com/aiwentongxue/mac-gaming-toolbox/releases) 下载 `MacGameToolbox-4.0.12.dmg`，将应用拖入 `Applications`。同一个 Universal 安装包同时包含 `x86_64` 与 `arm64`，无需按芯片分别下载。安装包使用 Apple Development 身份签名，未经过 Apple 公证；Release 同时提供 SHA-256 校验文件和核验记录。
+从 [Releases](https://github.com/aiwentongxue/mac-gaming-toolbox/releases) 下载 `MacGameToolbox-4.0.13.dmg`，将应用拖入 `Applications`。同一个 Universal 安装包同时包含 `x86_64` 与 `arm64`，无需按芯片分别下载。安装包使用 Apple Development 身份签名，未经过 Apple 公证；Release 同时提供 SHA-256 校验文件和核验记录。
 
 ### 从源码构建应用
 

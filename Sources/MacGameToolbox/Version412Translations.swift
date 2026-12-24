@@ -1,4 +1,34 @@
 extension AppLanguage {
+    static let version413Translations: [String: [Preference: String]] = [
+        "HoYoGames 启动帮助支持 CrossOver Preview 20261223（27.0.0.41531），可单独或合并安装原神 MSync 传送修复和星铁过场动画修复。": [
+            .traditionalChinese: "HoYoGames 啟動輔助支援 CrossOver Preview 20261223（27.0.0.41531），可單獨或合併安裝原神 MSync 傳送修復與星穹鐵道過場動畫修復。",
+            .japanese: "HoYoGames 起動アシスタントが CrossOver Preview 20261223（27.0.0.41531）に対応しました。原神の MSync ワープ修正とスターレイルのムービー修正を個別またはまとめてインストールできます。",
+            .korean: "HoYoGames 실행 도우미가 CrossOver Preview 20261223(27.0.0.41531)을 지원합니다. 원신 MSync 워프 패치와 스타레일 컷신 패치를 각각 또는 함께 설치할 수 있습니다.",
+            .german: "Der HoYoGames-Startassistent unterstützt CrossOver Preview 20261223 (27.0.0.41531). Die Korrekturen für MSync-Teleportationen in Genshin Impact und Zwischensequenzen in Star Rail lassen sich einzeln oder zusammen installieren.",
+            .french: "L’assistant de lancement HoYoGames prend en charge CrossOver Preview 20261223 (27.0.0.41531). Installez séparément ou ensemble les correctifs de téléportation MSync de Genshin Impact et de cinématiques de Star Rail.",
+            .spanish: "El asistente de inicio de HoYoGames admite CrossOver Preview 20261223 (27.0.0.41531). Puedes instalar juntos o por separado los parches de teletransporte con MSync de Genshin Impact y de cinemáticas de Star Rail.",
+            .portuguese: "O assistente de inicialização do HoYoGames é compatível com o CrossOver Preview 20261223 (27.0.0.41531). Instale juntos ou separadamente os patches de teleporte com MSync do Genshin Impact e de cenas do Star Rail.",
+        ],
+        "副本与原版构建不同。选择「重新安装」可按当前原版更新副本。": [
+            .traditionalChinese: "副本與原版的組建版本不同。選擇「重新安裝」可使用目前的原版更新副本。",
+            .japanese: "コピーと元のアプリのビルドが異なります。「再インストール」で現在の元のアプリからコピーを更新できます。",
+            .korean: "복사본과 원본의 빌드가 다릅니다. 다시 설치를 선택해 현재 원본으로 복사본을 업데이트하세요.",
+            .german: "Die Builds unterscheiden sich. Wähle „Neu installieren“, um die Kopie mit der aktuellen Original-App zu aktualisieren.",
+            .french: "Les versions diffèrent. Choisissez « Réinstaller » pour mettre à jour la copie à partir de l’application d’origine actuelle.",
+            .spanish: "Las compilaciones son distintas. Elige «Reinstalar» para actualizar la copia desde la aplicación original actual.",
+            .portuguese: "As compilações são diferentes. Selecione “Reinstalar” para atualizar a cópia a partir do aplicativo original atual.",
+        ],
+        "副本与原版构建不同。要更新原神单补丁副本，请先恢复／移除，再安装。": [
+            .traditionalChinese: "副本與原版的組建版本不同。要更新原神單一修補副本，請先還原／移除，再安裝。",
+            .japanese: "コピーと元のアプリのビルドが異なります。原神専用のコピーを更新するには、復元／削除してから再度インストールしてください。",
+            .korean: "복사본과 원본의 빌드가 다릅니다. 원신 전용 복사본을 업데이트하려면 먼저 복원/제거한 다음 다시 설치하세요.",
+            .german: "Die Builds unterscheiden sich. Entferne zuerst die separate Genshin-Kopie und installiere sie dann erneut.",
+            .french: "Les versions diffèrent. Pour mettre à jour la copie dédiée à Genshin, supprimez-la puis réinstallez-la.",
+            .spanish: "Las compilaciones son distintas. Para actualizar la copia exclusiva de Genshin, elimínala y vuelve a instalarla.",
+            .portuguese: "As compilações são diferentes. Para atualizar a cópia exclusiva do Genshin, remova-a e instale-a novamente.",
+        ],
+    ]
+
     static let version412Translations: [String: [Preference: String]] = [
         "原神 MSync 传送修复": [
             .traditionalChinese: "原神 MSync 傳送修復",
@@ -9,14 +39,14 @@ extension AppLanguage {
             .spanish: "Corrección de teletransporte con MSync en Genshin Impact",
             .portuguese: "Correção de teleporte com MSync no Genshin Impact",
         ],
-        "修复开启 MSync 后《原神》传送时的卡死或闪退。仅支持 Apple 芯片、CrossOver Preview 20261211（27.0.0.41428）和 ARM64 Wine 容器。": [
-            .traditionalChinese: "修復啟用 MSync 後《原神》傳送時的當機或閃退。僅支援 Apple 晶片、CrossOver Preview 20261211（27.0.0.41428）和 ARM64 Wine 容器。",
-            .japanese: "MSync 有効時に原神のワープ中にフリーズまたは強制終了する問題を修正します。Apple シリコン、CrossOver Preview 20261211（27.0.0.41428）、ARM64 Wine ボトルが必要です。",
-            .korean: "MSync를 켰을 때 원신에서 워프 중 멈추거나 종료되는 문제를 해결합니다. Apple Silicon, CrossOver Preview 20261211(27.0.0.41428), ARM64 Wine 보틀이 필요합니다.",
-            .german: "Behebt Hänger und Abstürze beim Teleportieren in Genshin Impact mit MSync. Erfordert Apple Silicon, CrossOver Preview 20261211 (27.0.0.41428) und eine ARM64-Wine-Bottle.",
-            .french: "Corrige les blocages et les plantages lors de la téléportation dans Genshin Impact avec MSync. Nécessite une puce Apple, CrossOver Preview 20261211 (27.0.0.41428) et une bouteille Wine ARM64.",
-            .spanish: "Corrige los bloqueos y cierres al teletransportarse en Genshin Impact con MSync. Requiere un chip de Apple, CrossOver Preview 20261211 (27.0.0.41428) y una botella Wine ARM64.",
-            .portuguese: "Corrige travamentos e fechamentos ao se teleportar no Genshin Impact com MSync. Requer chip Apple, CrossOver Preview 20261211 (27.0.0.41428) e uma garrafa Wine ARM64.",
+        "修复开启 MSync 后《原神》传送时的卡死或闪退。仅支持 Apple 芯片、CrossOver Preview 20261223（27.0.0.41531）或 20261211（27.0.0.41428）和 ARM64 Wine 容器。": [
+            .traditionalChinese: "修復啟用 MSync 後《原神》傳送時的當機或閃退。僅支援 Apple 晶片、CrossOver Preview 20261223（27.0.0.41531）或 20261211（27.0.0.41428）和 ARM64 Wine 容器。",
+            .japanese: "MSync 有効時に原神のワープ中にフリーズまたは強制終了する問題を修正します。Apple シリコン、CrossOver Preview 20261223（27.0.0.41531）または 20261211（27.0.0.41428）、ARM64 Wine ボトルが必要です。",
+            .korean: "MSync를 켰을 때 원신에서 워프 중 멈추거나 종료되는 문제를 해결합니다. Apple Silicon, CrossOver Preview 20261223(27.0.0.41531) 또는 20261211(27.0.0.41428), ARM64 Wine 보틀이 필요합니다.",
+            .german: "Behebt Hänger und Abstürze beim Teleportieren in Genshin Impact mit MSync. Erfordert Apple Silicon, CrossOver Preview 20261223 (27.0.0.41531) oder 20261211 (27.0.0.41428) und eine ARM64-Wine-Bottle.",
+            .french: "Corrige les blocages et les plantages lors de la téléportation dans Genshin Impact avec MSync. Nécessite une puce Apple, CrossOver Preview 20261223 (27.0.0.41531) ou 20261211 (27.0.0.41428) et une bouteille Wine ARM64.",
+            .spanish: "Corrige los bloqueos y cierres al teletransportarse en Genshin Impact con MSync. Requiere un chip de Apple, CrossOver Preview 20261223 (27.0.0.41531) o 20261211 (27.0.0.41428) y una botella Wine ARM64.",
+            .portuguese: "Corrige travamentos e fechamentos ao se teleportar no Genshin Impact com MSync. Requer chip Apple, CrossOver Preview 20261223 (27.0.0.41531) ou 20261211 (27.0.0.41428) e uma garrafa Wine ARM64.",
         ],
         "正在检查或处理补丁…": [
             .traditionalChinese: "正在檢查或處理修補程式…",
@@ -180,14 +210,14 @@ extension AppLanguage {
             .spanish: "Instalar todos los parches",
             .portuguese: "Instalar todos os patches",
         ],
-        "在同一份 CrossOver Preview 副本中安装两项修复。仅支持 Apple 芯片和 Preview 20261211（27.0.0.41428）。": [
-            .traditionalChinese: "在同一份 CrossOver Preview 副本中安裝兩項修正。僅支援 Apple 晶片和 Preview 20261211（27.0.0.41428）。",
-            .japanese: "1 つの CrossOver Preview のコピーに両方の修正を適用します。Apple シリコンと Preview 20261211（27.0.0.41428）が必要です。",
-            .korean: "CrossOver Preview 복사본 하나에 두 패치를 모두 적용합니다. Apple Silicon과 Preview 20261211(27.0.0.41428)이 필요합니다.",
-            .german: "Beide Patches werden in einer Kopie von CrossOver Preview installiert. Erfordert einen Apple Chip und Preview 20261211 (27.0.0.41428).",
-            .french: "Applique les deux correctifs à une seule copie de CrossOver Preview. Nécessite une puce Apple et Preview 20261211 (27.0.0.41428).",
-            .spanish: "Aplica ambos parches a una misma copia de CrossOver Preview. Requiere un chip de Apple y Preview 20261211 (27.0.0.41428).",
-            .portuguese: "Aplica os dois patches a uma única cópia do CrossOver Preview. Requer um chip Apple e o Preview 20261211 (27.0.0.41428).",
+        "在同一份 CrossOver Preview 副本中安装两项修复。仅支持 Apple 芯片和 Preview 20261223（27.0.0.41531）或 20261211（27.0.0.41428）。": [
+            .traditionalChinese: "在同一份 CrossOver Preview 副本中安裝兩項修正。僅支援 Apple 晶片和 Preview 20261223（27.0.0.41531）或 20261211（27.0.0.41428）。",
+            .japanese: "1 つの CrossOver Preview のコピーに両方の修正を適用します。Apple シリコンと Preview 20261223（27.0.0.41531）または 20261211（27.0.0.41428）が必要です。",
+            .korean: "CrossOver Preview 복사본 하나에 두 패치를 모두 적용합니다. Apple Silicon과 Preview 20261223(27.0.0.41531) 또는 20261211(27.0.0.41428)이 필요합니다.",
+            .german: "Beide Patches werden in einer Kopie von CrossOver Preview installiert. Erfordert einen Apple Chip und Preview 20261223 (27.0.0.41531) oder 20261211 (27.0.0.41428).",
+            .french: "Applique les deux correctifs à une seule copie de CrossOver Preview. Nécessite une puce Apple et Preview 20261223 (27.0.0.41531) ou 20261211 (27.0.0.41428).",
+            .spanish: "Aplica ambos parches a una misma copia de CrossOver Preview. Requiere un chip de Apple y Preview 20261223 (27.0.0.41531) o 20261211 (27.0.0.41428).",
+            .portuguese: "Aplica os dois patches a uma única cópia do CrossOver Preview. Requer um chip Apple e o Preview 20261223 (27.0.0.41531) ou 20261211 (27.0.0.41428).",
         ],
         "重新安装": [
             .traditionalChinese: "重新安裝",

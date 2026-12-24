@@ -22,6 +22,17 @@ struct HSRRelease: Sendable {
     static let repository = "aiwentongxue/HSR-Media-Patch"
     static let zip120 = "6935b56739f81ba9e3cca93dc3cc1a62782bd1f93c9a9ef76b8574d7e0a8116a"
     static let payload120 = "c5a82fd83829aed07460de37dd230a7fbd5e57d65c66d872d21fb2f9af278f7c"
+    static let zip130 = "458d8091adcacaa56ac9931d4b95e1b04e05f07dcecb24a5f4291e930ea0fa35"
+    static let payload130 = "ee628db494b78f280bb454aa1be4a3b1db05744d89cbaa0f8657ae472383135b"
+    private static let known: [String: (archive: String, payload: String)] = [
+        "1.2.0": (zip120, payload120), "1.3.0": (zip130, payload130)
+    ]
+
+    static func matches(version: String, archive: String, payload: String) -> Bool {
+        guard let pin = known[version] else { return supported(version) }
+        return archive == pin.archive && payload == pin.payload
+    }
+
     let version, sha256: String
     let size: Int64
     let url: URL
@@ -43,7 +54,7 @@ struct HSRRelease: Sendable {
               asset.browser_download_url == expected, let url = URL(string: expected),
               (1...134_217_728).contains(asset.size), let digest = asset.digest,
               digest.range(of: #"^sha256:[0-9a-f]{64}\z"#, options: .regularExpression) != nil,
-              v != "1.2.0" || digest == "sha256:" + Self.zip120 else { throw HoYoFailure.release }
+              Self.known[v].map({ digest == "sha256:" + $0.archive }) ?? true else { throw HoYoFailure.release }
         version = v
         size = asset.size
         sha256 = String(digest.dropFirst(7))
@@ -63,7 +74,7 @@ struct HSRRelease: Sendable {
               names.filter({ $0 == member + ".sha256" }).count == 1 else { throw HoYoFailure.release }
         let expected = try await runner.run("/usr/bin/unzip", arguments: ["-p", zip.path, member + ".sha256"]).outputString
         guard expected.range(of: #"^[0-9a-f]{64}\z"#, options: .regularExpression) != nil,
-              version != "1.2.0" || expected == Self.payload120 else { throw HoYoFailure.integrity }
+              Self.matches(version: version, archive: sha256, payload: expected) else { throw HoYoFailure.integrity }
         let payload = try await runner.run("/usr/bin/unzip", arguments: ["-p", zip.path, member]).standardOutput
         guard payload.count <= 134_217_728, Self.hash(payload) == expected else { throw HoYoFailure.integrity }
         let file = directory.appendingPathComponent("media.tar.xz")

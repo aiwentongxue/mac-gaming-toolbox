@@ -13,7 +13,9 @@ final class HelperIntegrationTests: XCTestCase {
             else { defaults.removeObject(forKey: AppLanguage.preferenceKey) }
         }
         let keys = Set(AppLanguage.installationTranslations.keys).union(AppLanguage.helperTranslations.keys)
-        let newKeys = AppLanguage.version412Translations.keys
+        let allUpdates = AppLanguage.version412Translations.merging(AppLanguage.version413Translations) { _, new in new }
+        let newKeys = allUpdates.keys
+        XCTAssertTrue(newKeys.contains { $0.contains("20261223") && $0.contains("27.0.0.41531") })
         let patchLabels: Set<String> = [
             "修复副本已安装。请从修复版 CrossOver 启动游戏。", "修复副本已移除，原版 CrossOver 已保留。", "内置补丁文件缺失或校验失败。",
             "刷新状态", "取消", "安装修复副本", "重试", "HSR 过场动画黑屏修复", "当前 CrossOver 版本未经此补丁验证。",
@@ -27,7 +29,7 @@ final class HelperIntegrationTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(newKeys.count, 47)
         XCTAssertTrue(newKeys.contains("安装所有补丁"))
         XCTAssertTrue(newKeys.contains("清理旧副本"))
-        for translations in AppLanguage.version412Translations.values {
+        for translations in allUpdates.values {
             XCTAssertEqual(translations.count, 7)
             XCTAssertTrue(translations.values.allSatisfy { !$0.isEmpty })
         }
@@ -54,6 +56,8 @@ final class HelperIntegrationTests: XCTestCase {
 
     func testOnlyGenshinAndOfflineMediaProbesAreBundled() async throws {
         let package = try XCTUnwrap(Bundle.main.url(forResource: GenshinMSyncPatch.package, withExtension: "zip"))
+        XCTAssertNil(Bundle.main.url(forResource: "HSR-Media-Patch-v1.3.0", withExtension: "zip"))
+        XCTAssertNil(Bundle.main.url(forResource: "Genshin-MSync-Patch-v1.0.0", withExtension: "zip"))
         XCTAssertNil(Bundle.main.url(forResource: "HSR-Media-Patch-v1.2.0", withExtension: "zip"))
         let resources = try XCTUnwrap(Bundle.main.resourceURL)
         XCTAssertTrue(HoYoPatchService(resources: resources).probesValid)

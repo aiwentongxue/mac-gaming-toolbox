@@ -118,7 +118,7 @@ struct HoYoPatchCards: View {
         Group {
             ToolboxCard(
                 tr("安装所有补丁", "Install All Patches"),
-                subtitle: tr("在同一份 CrossOver Preview 副本中安装两项修复。仅支持 Apple 芯片和 Preview 20261211（27.0.0.41428）。", "Apply both fixes to one CrossOver Preview copy. Requires Apple silicon and Preview 20261211 (27.0.0.41428).")
+                subtitle: tr("在同一份 CrossOver Preview 副本中安装两项修复。仅支持 Apple 芯片和 Preview 20261223（27.0.0.41531）或 20261211（27.0.0.41428）。", "Apply both fixes to one CrossOver Preview copy. Requires Apple silicon and Preview 20261223 (27.0.0.41531) or 20261211 (27.0.0.41428).")
             ) {
                 HoYoPatchRow(model: model, edition: .combined)
             }
@@ -171,7 +171,7 @@ private struct HoYoPatchRow: View {
                 }
             }
             if combined {
-                Label(tr("原神 MSync 传送修复", "Genshin Impact MSync Teleport Fix") + " · v" + GenshinMSyncPatch.version,
+                Label(tr("原神 MSync 传送修复", "Genshin Impact MSync Teleport Fix") + " · v" + (state?.copy?.genshinVersion ?? GenshinMSyncPatch.version),
                       systemImage: state?.copy == nil ? "circle" : "checkmark.circle.fill")
                 Label(tr("HSR 过场动画黑屏修复", "HSR Cutscene Black Screen Fix") + (state?.copy.map { " · v" + $0.version } ?? ""),
                       systemImage: state?.copy == nil ? "circle" : "checkmark.circle.fill")
@@ -180,6 +180,9 @@ private struct HoYoPatchRow: View {
                 if let copy = state.copy {
                     Text(tr("已安装修复副本。", "Patched copy installed.") + (combined ? "" : " HSR v\(copy.version)") + " · \(copy.build)")
                         .foregroundStyle(.green)
+                    if state.compatible && copy.build != state.sourceBuild {
+                        Text(tr("副本与原版构建不同。选择「重新安装」可按当前原版更新副本。", "The builds differ. Choose Reinstall to update this copy using the current original app.")).foregroundStyle(.orange)
+                    }
                 } else if state.conflict {
                     Text(message(.conflict)).foregroundStyle(.orange)
                 } else if state.sourceBuild == nil {

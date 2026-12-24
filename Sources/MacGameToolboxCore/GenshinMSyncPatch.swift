@@ -5,11 +5,44 @@ import Foundation
 /// The standalone patch runs as the current user. Keep its receipt and log
 /// directories shared so copies made outside Toolbox can be recognized.
 public struct GenshinMSyncPatch: Sendable {
-    public static let version = "1.0.0"
+    public static let version = "1.1.0"
     public static let package = "Genshin-MSync-Patch-v\(version)"
-    public static let archiveHash = "7647550242e52f086da6be9ba3d814cb3957f19e29bdd48ff27da834a7032e43"
-    static let original = "127f0c0f22a1958cb5f1e092c2174253c88db5271a34751dc6bd4bcb4e3cf149"
-    static let patched = "45ab53537fc7132662c69cfc5f28d9814d09ea03cf81c58c993b7bdedb6598eb"
+    public static let archiveHash = "e5d2132812b77c0b914eb8ce9455ca37c09a525bd9e9f78deb02511aba0632fd"
+    // Keep every Wine-specific address bound to the matching signed build.
+    struct Revision: Sendable {
+        let release, wine: String
+        let original, unsigned, patched: String
+        let stubOffset, callOffset: Int
+        let stub, call: [UInt8]
+    }
+
+    static let revisions: [String: Revision] = [
+        "27.0.0.41531": Revision(
+            release: "20261223", wine: "wine-12.0-rc2-8967-ga92c2647f93",
+            original: "c1a5a1c1443af3e5140a5e6a79a70102b3b7d1b396b9a32a8fd66cc88849ab80",
+            unsigned: "a622261b288a2b1f08c1b1600affd237d7d0e94ec6cace2b521b36082978053e",
+            patched: "6e69f02d9d80fb720e59b8e72c9d695d936b6824b86b23b3fa1b7bc49a0debda",
+            stubOffset: 0x2cac4, callOffset: 0x449dc,
+            stub: [0x28, 0xb7, 0x27, 0x18, 0x88, 0x1f, 0x16, 0x34, 0xc0, 0x03, 0x5f, 0xd6],
+            call: [0x3a, 0xa0, 0xff, 0x97]),
+        "27.0.0.41428": Revision(
+            release: "20261211", wine: "wine-11.23-8960-gaa9ede6446f",
+            original: "127f0c0f22a1958cb5f1e092c2174253c88db5271a34751dc6bd4bcb4e3cf149",
+            unsigned: "61d970aab85fbcb35f2b54d6f802ac3ea1503ea8417b52a09898e7433de8238e",
+            patched: "45ab53537fc7132662c69cfc5f28d9814d09ea03cf81c58c993b7bdedb6598eb",
+            stubOffset: 0x3a9e4, callOffset: 0x4408c,
+            stub: [0x28, 0xbe, 0x20, 0x18, 0xa8, 0xda, 0x0e, 0x34, 0xc0, 0x03, 0x5f, 0xd6],
+            call: [0x56, 0xda, 0xff, 0x97])
+    ]
+
+    static func revision(for info: [String: Any]) -> Revision? {
+        guard info["CFBundleIdentifier"] as? String == "com.codeweavers.CrossOver",
+              info["CFBundleExecutable"] as? String == "CrossOver Preview",
+              let build = info["CFBundleVersion"] as? String, let revision = revisions[build],
+              info["CFBundleShortVersionString"] as? String == revision.release else { return nil }
+        return revision
+    }
+
     static let library = "Contents/SharedSupport/CrossOver/lib/wine/aarch64-unix/ntdll.so"
     static let name = "CrossOver Preview-Genshin-MSyncFix.app"
 
@@ -21,6 +54,7 @@ public struct GenshinMSyncPatch: Sendable {
         public let build: String?
         public let compatible: Bool
         public let copy: CopyState
+        public let copyBuild: String?
         public let target: URL
 
         public var canInstall: Bool { packageValid && compatible && copy == .absent }
@@ -86,7 +120,7 @@ public struct GenshinMSyncPatch: Sendable {
         return (try? await runner.run("/usr/bin/codesign", arguments: args + [app.path])) != nil
     }
 
-    // Mirrors identity() in v1.0.0. The script independently rechecks ownership
+    // Mirrors the standalone installer’s identity(). The script independently rechecks ownership
     // and the full signature before moving a copy to the Trash.
     private func matchesReceipt(_ app: URL) -> Bool {
         // zsh expands the output directory with :A. Foundation can shorten
@@ -105,16 +139,15 @@ public struct GenshinMSyncPatch: Sendable {
         return text == [identity, main, resources, path, ""].joined(separator: "\n")
     }
 
-    private func copyState(_ app: URL) async -> CopyState {
-        guard exists(app) else { return .absent }
+    private func copyState(_ app: URL) async -> (state: CopyState, build: String?) {
+        guard exists(app) else { return (.absent, nil) }
         guard matchesReceipt(app),
               let infoData = read(app.appendingPathComponent("Contents/Info.plist")),
               let info = try? PropertyListSerialization.propertyList(from: infoData, format: nil) as? [String: Any],
-              info["CFBundleVersion"] as? String == "27.0.0.41428",
-              info["CFBundleIdentifier"] as? String == "com.codeweavers.CrossOver",
-              fileHash(app.appendingPathComponent(Self.library)) == Self.patched,
-              await verifiedSignature(app, original: false) else { return .conflict }
-        return .verified
+              let revision = Self.revision(for: info),
+              fileHash(app.appendingPathComponent(Self.library)) == revision.patched,
+              await verifiedSignature(app, original: false) else { return (.conflict, nil) }
+        return (.verified, info["CFBundleVersion"] as? String)
     }
 
     public func inspect() async -> Inspection {
@@ -126,18 +159,20 @@ public struct GenshinMSyncPatch: Sendable {
         var arm64: Int32 = 0
         var length = MemoryLayout.size(ofValue: arm64)
         let supported = sysctlbyname("hw.optional.arm64", &arm64, &length, nil, 0) == 0 && arm64 == 1
-        var compatible = supported && build == "27.0.0.41428" &&
-            info?["CFBundleShortVersionString"] as? String == "20261211" &&
-            app.resolvingSymlinksInPath().path == app.path &&
-            fileHash(app.appendingPathComponent(Self.library)) == Self.original
-        if compatible { compatible = await verifiedSignature(app, original: true) }
+        var compatible = false
+        if supported, let info, let revision = Self.revision(for: info),
+           app.resolvingSymlinksInPath().path == app.path,
+           fileHash(app.appendingPathComponent(Self.library)) == revision.original {
+            compatible = await verifiedSignature(app, original: true)
+        }
+        let copy = await copyState(destination)
         return Inspection(packageValid: archive.flatMap(fileHash) == Self.archiveHash, build: build,
-                          compatible: compatible, copy: await copyState(destination), target: destination)
+                          compatible: compatible, copy: copy.state, copyBuild: copy.build, target: destination)
     }
 
     public func verifiedCopy() async throws -> URL {
         let app = target
-        guard await copyState(app) == .verified else { throw Failure.conflict }
+        guard await copyState(app).state == .verified else { throw Failure.conflict }
         return app
     }
 
@@ -177,7 +212,7 @@ public struct GenshinMSyncPatch: Sendable {
             throw Failure.failed
         }
         switch action {
-        case .install: guard await copyState(state.target) == .verified else { throw Failure.failed }
+        case .install: guard await copyState(state.target).state == .verified else { throw Failure.failed }
         case .remove: guard !exists(state.target) else { throw Failure.failed }
         case .diagnose: break
         }

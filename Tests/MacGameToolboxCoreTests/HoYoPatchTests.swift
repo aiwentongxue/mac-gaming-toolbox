@@ -32,6 +32,9 @@ private func metadata(tag: String = "v1.2.0", host: String = "github.com", diges
 
 @Test func releaseRequiresOfficialStableAssetAndDigest() throws {
     #expect(try HSRRelease(metadata: metadata()).version == "1.2.0")
+    #expect(try HSRRelease(metadata: metadata(tag: "v1.3.0", digest: HSRRelease.zip130)).version == "1.3.0")
+    #expect(throws: HoYoFailure.release) { try HSRRelease(metadata: metadata(tag: "v1.3.0")) }
+    #expect(!HSRRelease.matches(version: "1.3.0", archive: HSRRelease.zip130, payload: HSRRelease.payload120))
     #expect(try HSRRelease(metadata: metadata(tag: "v1.10.0")).version == "1.10.0")
     for bytes in [metadata(draft: true), metadata(prerelease: true), metadata(host: "github.com.example.net"),
                   metadata(tag: "v1.1.0"), metadata(tag: "v2.0.0-beta"), metadata(digest: "bad"),
@@ -177,10 +180,15 @@ func hoYoRealVolume() async throws {
         #expect(!offline.exists(target) && !offline.exists(hsr.target))
         #expect(await offline.managed(.combined) == replacement)
         try await offline.remove(replacement)
-        try fm.copyItem(at: URL(fileURLWithPath: "/Applications/CrossOver.app"), to: apps.appendingPathComponent("CrossOver.app"))
-        let stable = try await installer.install(.stable, replacing: nil)
-        try await offline.diagnose(.stable)
-        try await offline.remove(stable)
+        let stableSource = URL(fileURLWithPath: "/Applications/CrossOver.app")
+        if fm.fileExists(atPath: stableSource.path) {
+            try fm.copyItem(at: stableSource, to: apps.appendingPathComponent("CrossOver.app"))
+            let stable = try await installer.install(.stable, replacing: nil)
+            try await offline.diagnose(.stable)
+            try await offline.remove(stable)
+        } else {
+            print("Stable CrossOver is not installed. Tested Preview only.")
+        }
     } else {
         try await offline.remove(combined)
     }
@@ -191,7 +199,7 @@ func hoYoRealVolume() async throws {
     #expect(try fm.contentsOfDirectory(atPath: apps.path).allSatisfy { !$0.hasPrefix(".HoYoGames-") })
 }
 
-// Optional regression with a signed HSR 1.2.0 Preview copy on a disposable
+// Optional regression with a signed HSR 1.2.0 or 1.3.0 Preview copy on a disposable
 // volume. Simulate pre-Toolbox manifests in an isolated home, never in the
 // supplied app or the user's real backup directory.
 @Test(.enabled(if: env["MGT_LEGACY_HSR_APP"] != nil))
@@ -208,18 +216,22 @@ func oldHSRManifestRequiresOneMatchingRecord() async throws {
     let seal = target.appendingPathComponent(HoYoPatchService.codeResources)
     let date = try #require(try seal.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)
     let dir = service.home.appendingPathComponent("Library/Application Support/HSR-Media-Patch/Backups")
+    let build = try #require(service.build(target, .preview))
+    let current = build == "27.0.0.41531"
+    let hsrVersion = current ? "1.3.0" : "1.2.0"
     func manifest(_ id: String, offset: Double) throws {
         let folder = dir.appendingPathComponent(id)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let path = service.source(.preview).path
-        let record: [String: Any] = [
-            "schema_version": 1, "product": "preview", "mode": "copy", "product_version": "27.0.0.41428",
+        var record: [String: Any] = [
+            "schema_version": 1, "product": "preview", "mode": "copy", "product_version": build,
             "backup_id": id, "target_app": target.path, "source_app": path,
-            "source_winegstreamer_sha256": try #require(HoYoPatchService.sourceModules["27.0.0.41428"]),
-            "build_tag": "cxpreview-20261211-rc1", "signature_result": "verified",
-            "added_rpath": HoYoEdition.preview.rpath, "payload_sha256": HSRRelease.payload120,
+            "source_winegstreamer_sha256": try #require(HoYoPatchService.sourceModules[build]),
+            "build_tag": current ? "cxpreview-20261223-rc1" : "cxpreview-20261211-rc1", "signature_result": "verified",
+            "added_rpath": HoYoEdition.preview.rpath, "payload_sha256": current ? HSRRelease.payload130 : HSRRelease.payload120,
             "created_at": ISO8601DateFormatter().string(from: date.addingTimeInterval(offset))
         ]
+        if current { record["patch_version"] = hsrVersion }
         try JSONSerialization.data(withJSONObject: record).write(to: folder.appendingPathComponent("backup-manifest.json"))
         for (key, value) in ["backup-id": id, "source-app": path, "target-app": target.path, "mode": "copy", "product": "preview"] {
             try Data((value + "\n").utf8).write(to: folder.appendingPathComponent(key + ".txt"))
@@ -228,29 +240,53 @@ func oldHSRManifestRequiresOneMatchingRecord() async throws {
     try manifest("20261219-235200-1234-900", offset: -80_000)
     #expect(await service.managed(.preview) == nil)
     try manifest("20261220-235200-1234-901", offset: 10)
-    #expect(await service.managed(.preview)?.version == "1.2.0")
+    #expect(await service.managed(.preview)?.version == hsrVersion)
     try manifest("20261220-235200-1234-902", offset: 12)
     #expect(await service.managed(.preview) == nil)
     #expect(service.exists(target))
 }
 
-@Test func mappedNTDLLUsesIndependentWritableStorage() throws {
+@Test func previewBuildsRequireMatchingReleaseAndExecutable() throws {
+    #expect(HoYoEdition.combined.builds == ["27.0.0.41428", "27.0.0.41531"])
+    #expect(HoYoEdition.preview.builds == ["27.0.0.41073", "27.0.0.41303", "27.0.0.41428", "27.0.0.41531"])
+    #expect(Set(HoYoEdition.stable.builds + HoYoEdition.preview.builds) == Set(HoYoPatchService.sourceModules.keys))
+    for (build, date) in [("27.0.0.41428", "20261211"), ("27.0.0.41531", "20261223")] {
+        var info = ["CFBundleIdentifier": "com.codeweavers.CrossOver", "CFBundleExecutable": "CrossOver Preview",
+                    "CFBundleVersion": build, "CFBundleShortVersionString": date]
+        #expect(GenshinMSyncPatch.revision(for: info)?.release == date)
+        info["CFBundleShortVersionString"] = date == "20261223" ? "20261211" : "20261223"
+        #expect(GenshinMSyncPatch.revision(for: info) == nil)
+        info["CFBundleShortVersionString"] = date
+        info["CFBundleExecutable"] = "CrossOver"
+        #expect(GenshinMSyncPatch.revision(for: info) == nil)
+    }
+}
+
+@Test(arguments: ["27.0.0.41428", "27.0.0.41531"])
+func mappedNTDLLUsesIndependentWritableStorage(build: String) throws {
     let fm = FileManager.default
     let file = fm.temporaryDirectory.appendingPathComponent("ntdll-\(UUID().uuidString).so")
     defer { try? fm.removeItem(at: file) }
     let pristine = Data(repeating: 0x91, count: 583536)
     try pristine.write(to: file, options: .withoutOverwriting)
     let mapped = try Data(contentsOf: file, options: .alwaysMapped)
-    let result = try HoYoPatchService.genshinDelta(mapped)
+    let revision = try #require(GenshinMSyncPatch.revisions[build])
+    let result = try HoYoPatchService.genshinDelta(mapped, revision: revision)
     #expect(result.count == pristine.count)
     #expect(mapped == pristine)
     #expect(try Data(contentsOf: file) == pristine)
-    #expect(result.prefix(240100) == pristine.prefix(240100))
-    #expect(result[240112..<278668] == pristine[240112..<278668])
-    #expect(result.suffix(from: 278672) == pristine.suffix(from: 278672))
-    #expect(result[240100..<240112].elementsEqual([0x28,0xbe,0x20,0x18,0xa8,0xda,0x0e,0x34,0xc0,0x03,0x5f,0xd6]))
-    #expect(result[278668..<278672].elementsEqual([0x56,0xda,0xff,0x97]))
-    #expect(throws: HoYoFailure.genshin) { try HoYoPatchService.genshinDelta(Data(count: 278671)) }
+    var expected = [UInt8](pristine)
+    if build == "27.0.0.41428" {
+        expected.replaceSubrange(240100..<240112, with: [0x28,0xbe,0x20,0x18,0xa8,0xda,0x0e,0x34,0xc0,0x03,0x5f,0xd6])
+        expected.replaceSubrange(278668..<278672, with: [0x56,0xda,0xff,0x97])
+    } else {
+        expected.replaceSubrange(182980..<182992, with: [0x28,0xb7,0x27,0x18,0x88,0x1f,0x16,0x34,0xc0,0x03,0x5f,0xd6])
+        expected.replaceSubrange(281052..<281056, with: [0x3a,0xa0,0xff,0x97])
+    }
+    #expect(result == Data(expected))
+    #expect(throws: HoYoFailure.genshin) {
+        try HoYoPatchService.genshinDelta(Data(count: revision.callOffset + 3), revision: revision)
+    }
 }
 
 @Test func interruptedInstallRecoveryRespectsOwnershipAndLocks() async throws {
@@ -306,24 +342,47 @@ func combinedStartupDiskReleaseInstall() async throws {
     try fm.createDirectory(at: service.scratch, withIntermediateDirectories: false)
     let original = source.appendingPathComponent(GenshinMSyncPatch.library)
     let mapped = try Data(contentsOf: original, options: .alwaysMapped)
-    try #require(HSRRelease.hash(mapped) == GenshinMSyncPatch.original)
-    let delta = try HoYoPatchService.genshinDelta(mapped)
-    #expect(HSRRelease.hash(delta) == "61d970aab85fbcb35f2b54d6f802ac3ea1503ea8417b52a09898e7433de8238e")
+    let build = try #require(service.build(source, .combined))
+    let revision = try #require(GenshinMSyncPatch.revisions[build])
+    try #require(HSRRelease.hash(mapped) == revision.original)
+    let delta = try HoYoPatchService.genshinDelta(mapped, revision: revision)
+    #expect(HSRRelease.hash(delta) == revision.unsigned)
+    var previous: HoYoCopy?
+    if let legacy = env["MGT_HOYO_LEGACY_COMBINED"] {
+        // Rebind only the isolated clone to a 4.0.12 receipt in the temporary home.
+        let destination = service.target(.combined)
+        _ = try await ProcessCommandRunner().run("/bin/cp", arguments: ["-cR", legacy, destination.path])
+        let id = try #require(service.identity(destination, product: HoYoEdition.combined.product))
+        let record = HoYoReceipt(format: 1, edition: "combined", target: destination.path, build: "27.0.0.41428",
+                                 identity: id, hsr: "1.2.0", archive: HSRRelease.zip120, payload: HSRRelease.payload120,
+                                 genshin: "1.0.0")
+        try fm.createDirectory(at: service.records, withIntermediateDirectories: true)
+        try JSONEncoder().encode(record).write(to: service.receipt(.combined))
+        let state = await service.inspect(.combined)
+        previous = state.copy
+        try #require(state.canInstall && previous?.genshinVersion == "1.0.0")
+        try await service.diagnose(.combined)
+        let offline = HoYoPatchService(resources: resources, home: root, applications: apps, download: OfflineProvider())
+        await #expect(throws: HoYoFailure.network) { try await offline.install(.combined, replacing: state.copy) }
+        #expect(await service.managed(.combined) == previous)
+    }
     do {
-        let first = try await service.install(.combined, replacing: nil) { step in
+        let first = try await service.install(.combined, replacing: previous) { step in
             if case .downloading = step { return }
             print("Startup install", step)
         }
+        #expect(first.build == build && first.genshinVersion == "1.1.0")
+        print("Installed combined copy", first.build, "HSR", first.version, "Genshin", first.genshinVersion ?? "-")
         #expect(try await service.verifiedURL(first).path == first.target.path)
-        #expect(service.digest(first.target.appendingPathComponent(GenshinMSyncPatch.library)) == GenshinMSyncPatch.patched)
+        #expect(service.digest(first.target.appendingPathComponent(GenshinMSyncPatch.library)) == revision.patched)
         try await service.diagnose(.combined)
         if fixture != nil {
             let second = try await service.install(.combined, replacing: first)
             #expect(second.identity != first.identity)
             #expect(await service.managed(.combined) == second)
         }
-        #expect(service.digest(original) == GenshinMSyncPatch.original)
-        #expect(HSRRelease.hash(mapped) == GenshinMSyncPatch.original)
+        #expect(service.digest(original) == revision.original)
+        #expect(HSRRelease.hash(mapped) == revision.original)
         #expect(try fm.contentsOfDirectory(atPath: service.workRoot.path).isEmpty)
         #expect(try fm.contentsOfDirectory(atPath: apps.path).sorted() == ["CrossOver Preview-HoYoGames.app", "CrossOver Preview.app"])
     } catch {

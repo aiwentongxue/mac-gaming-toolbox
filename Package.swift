@@ -31,7 +31,7 @@ let package = Package(
             resources: [
                 .process("Assets.xcassets"),
                 .copy("AppIcon.icon"),
-                .copy("GenshinMSyncPatch/Genshin-MSync-Patch-v1.0.0.zip"),
+                .copy("GenshinMSyncPatch/Genshin-MSync-Patch-v1.1.0.zip"),
                 .copy("HSRMediaPatch"),
                 .process("AppDropFeature/Resources")
             ],

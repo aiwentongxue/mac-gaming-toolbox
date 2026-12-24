@@ -33,6 +33,9 @@ struct ChangelogView: View {
 
     private var releases: [Release] {
         [
+            Release(version: "4.0.13", entries: [
+                tr("HoYoGames 启动帮助支持 CrossOver Preview 20261223（27.0.0.41531），可单独或合并安装原神 MSync 传送修复和星铁过场动画修复。", "HoYoGames Launch Assistant supports CrossOver Preview 20261223 (27.0.0.41531). Install the Genshin Impact MSync teleport fix and Star Rail cutscene fix individually or together.")
+            ]),
             Release(version: "4.0.12", entries: [
                 tr("HoYoGames 新增「安装所有补丁」，在同一份 CrossOver Preview 副本中修复原神传送和星铁过场动画。安装成功后，可选择将旧的单补丁副本移到废纸篓。", "Install All Patches in HoYoGames fixes Genshin teleports and Star Rail cutscenes in one CrossOver Preview copy. After installation you can move selected single-patch copies to the Trash."),
                 tr("修复安装所有补丁时可能发生的闪退。安装中断后，再次进入 HoYoGames 会清理未完成的临时副本。", "Fixed a crash when installing all patches. After an interruption, incomplete temporary copies are cleaned up the next time you open HoYoGames."),

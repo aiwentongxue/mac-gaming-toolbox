@@ -19,8 +19,8 @@ public enum HoYoEdition: String, CaseIterable, Sendable {
     var builds: [String] {
         switch self {
         case .stable: ["26.3.0.39832"]
-        case .preview: ["27.0.0.41073", "27.0.0.41303", "27.0.0.41428"]
-        case .combined: ["27.0.0.41428"]
+        case .preview: ["27.0.0.41073", "27.0.0.41303"] + GenshinMSyncPatch.revisions.keys.sorted()
+        case .combined: GenshinMSyncPatch.revisions.keys.sorted()
         }
     }
 }
@@ -29,6 +29,7 @@ public struct HoYoCopy: Equatable, Sendable {
     public let edition: HoYoEdition
     public let target: URL
     public let version: String
+    public let genshinVersion: String?
     public let build: String
     let identity: String
 }
@@ -67,7 +68,8 @@ public struct HoYoPatchService: Sendable {
         "26.3.0.39832": "1a1b12a5860447a3e9aa73d29c6a0686a0526c193cc863fd7cfab0a9eaa1c0d3",
         "27.0.0.41073": "0780a9975f551f9c311d0173ba17584d0b36b36a5fd82b925aa1bec1687f33c9",
         "27.0.0.41303": "82430257c2f1dac3d83962380c1a74940f6cf155680755e04e249f5bc4e1fadb",
-        "27.0.0.41428": "a51bcdfcd814c666d7f6b8d395fb7f461c17aded0a25c42f949f66e07daae879"
+        "27.0.0.41428": "a51bcdfcd814c666d7f6b8d395fb7f461c17aded0a25c42f949f66e07daae879",
+        "27.0.0.41531": "024271ab0dfbea3ea329350c720b16954dccfc897b000d3cd3ca360d11146f15"
     ]
 
     public init(resources: URL) {
@@ -142,7 +144,7 @@ public struct HoYoPatchService: Sendable {
               let info = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
               info["CFBundleIdentifier"] as? String == "com.codeweavers.CrossOver",
               info["CFBundleExecutable"] as? String == edition.product,
-              edition != .combined || info["CFBundleShortVersionString"] as? String == "20261211" else { return nil }
+              edition != .combined || GenshinMSyncPatch.revision(for: info) != nil else { return nil }
         return info["CFBundleVersion"] as? String
     }
 
@@ -155,13 +157,15 @@ public struct HoYoPatchService: Sendable {
     }
 
     func compatible(_ app: URL, _ edition: HoYoEdition, build: String) -> Bool {
-        guard edition.builds.contains(build), digest(app.appendingPathComponent(Self.wgs)) == Self.sourceModules[build],
+        guard edition.builds.contains(build), let expected = Self.sourceModules[build],
+              digest(app.appendingPathComponent(Self.wgs)) == expected,
               exists(app.appendingPathComponent("\(Self.runtime)/\(edition.library)/gstreamer-1.0")) else { return false }
         guard edition == .combined else { return true }
+        guard let revision = GenshinMSyncPatch.revisions[build] else { return false }
         var arm64: Int32 = 0
         var length = MemoryLayout.size(ofValue: arm64)
         return sysctlbyname("hw.optional.arm64", &arm64, &length, nil, 0) == 0 && arm64 == 1 &&
-            digest(app.appendingPathComponent(GenshinMSyncPatch.library)) == GenshinMSyncPatch.original
+            digest(app.appendingPathComponent(GenshinMSyncPatch.library)) == revision.original
     }
 
     // Historical HSR installers kept per-run manifests, often several per path.
@@ -178,6 +182,7 @@ public struct HoYoPatchService: Sendable {
         // the configured home path while rejecting symlinked backup folders.
         let entries = (try? fm.contentsOfDirectory(atPath: root.path)) ?? []
         let versions = [
+            HSRRelease.payload130: "1.3.0",
             HSRRelease.payload120: "1.2.0",
             "7fb71105aad7a08415e952d222f88dc4ba4635bd1bf305711a96f09dea891f91": "1.1.0",
             "9528a5baf2e2cfc0e55862d5d65c3a7fb57889f72abcf8fd6057cdb3b44f8026": "1.0.0"
@@ -200,7 +205,9 @@ public struct HoYoPatchService: Sendable {
             for (file, value) in ["backup-id": id, "product": edition.rawValue, "mode": "copy", "target-app": app.path] {
                 guard read(folder.appendingPathComponent(file + ".txt"), limit: 4096) == Data((value + "\n").utf8) else { return nil }
             }
-            return versions[sha]
+            guard let version = versions[sha],
+                  row["patch_version"] == nil || row["patch_version"] as? String == version else { return nil }
+            return version
         }
         return matches.count == 1 ? matches[0] : nil
     }
@@ -223,23 +230,32 @@ public struct HoYoPatchService: Sendable {
               let id = identity(app, product: edition.product) else { return nil }
         let file = receipt(edition)
         let hsr: String
+        var genshinVersion: String?
         if exists(file) {
             guard let data = read(file, limit: 8192),
                   let row = try? JSONDecoder().decode(HoYoReceipt.self, from: data),
                   row.format == 1, row.edition == edition.rawValue, row.target == app.path,
                   row.identity == id, row.build == version, HSRRelease.supported(row.hsr),
-                  row.genshin == (edition == .combined ? GenshinMSyncPatch.version : nil),
-                  row.hsr != "1.2.0" || (row.archive == HSRRelease.zip120 && row.payload == HSRRelease.payload120)
+                  HSRRelease.matches(version: row.hsr, archive: row.archive, payload: row.payload)
             else { return nil }
+            if edition == .combined {
+                // 4.0.12 only produced v1.0.0 receipts for the December 11 build.
+                guard row.genshin == GenshinMSyncPatch.version ||
+                        (row.genshin == "1.0.0" && version == "27.0.0.41428") else { return nil }
+                genshinVersion = row.genshin
+            } else if row.genshin != nil { return nil }
             hsr = row.hsr
         } else {
             guard let old = legacyVersion(app, edition, build: version) else { return nil }
             hsr = old
         }
-        guard edition != .combined || digest(app.appendingPathComponent(GenshinMSyncPatch.library)) == GenshinMSyncPatch.patched,
-              await mediaLayout(app, edition), await signed(app, original: false),
+        if edition == .combined {
+            guard let revision = GenshinMSyncPatch.revisions[version],
+                  digest(app.appendingPathComponent(GenshinMSyncPatch.library)) == revision.patched else { return nil }
+        }
+        guard await mediaLayout(app, edition), await signed(app, original: false),
               identity(app, product: edition.product) == id else { return nil }
-        return HoYoCopy(edition: edition, target: app, version: hsr, build: version, identity: id)
+        return HoYoCopy(edition: edition, target: app, version: hsr, genshinVersion: genshinVersion, build: version, identity: id)
     }
 
     public func inspect(_ edition: HoYoEdition) async -> HoYoInspection {

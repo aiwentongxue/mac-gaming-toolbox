@@ -73,7 +73,7 @@ struct GenshinMSyncPatchView: View {
     var body: some View {
         ToolboxCard(
             tr("原神 MSync 传送修复", "Genshin Impact MSync Teleport Fix"),
-            subtitle: tr("修复开启 MSync 后《原神》传送时的卡死或闪退。仅支持 Apple 芯片、CrossOver Preview 20261211（27.0.0.41428）和 ARM64 Wine 容器。", "Fix freezes and crashes when teleporting in Genshin Impact with MSync enabled. Requires Apple silicon, CrossOver Preview 20261211 (27.0.0.41428) and an ARM64 Wine bottle.")
+            subtitle: tr("修复开启 MSync 后《原神》传送时的卡死或闪退。仅支持 Apple 芯片、CrossOver Preview 20261223（27.0.0.41531）或 20261211（27.0.0.41428）和 ARM64 Wine 容器。", "Fix freezes and crashes when teleporting in Genshin Impact with MSync enabled. Requires Apple silicon, CrossOver Preview 20261223 (27.0.0.41531) or 20261211 (27.0.0.41428) and an ARM64 Wine bottle.")
         ) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
@@ -144,7 +144,11 @@ struct GenshinMSyncPatchView: View {
         } else if state.copy == .conflict {
             Text(message(.conflict)).foregroundStyle(.orange)
         } else if state.copy == .verified {
-            Text(tr("已安装修复副本。", "Patched copy installed.")).foregroundStyle(.green)
+            Text(tr("已安装修复副本。", "Patched copy installed.") + (state.copyBuild.map { " · " + $0 } ?? ""))
+                .foregroundStyle(.green)
+            if state.compatible && state.copyBuild != state.build {
+                Text(tr("副本与原版构建不同。要更新原神单补丁副本，请先恢复／移除，再安装。", "The builds differ. To update the standalone Genshin copy, choose Restore / Remove, then install it again.")).foregroundStyle(.orange)
+            }
         } else if state.build == nil {
             Text(tr("未检测到原版 CrossOver。", "Original CrossOver app not found.")).foregroundStyle(.secondary)
         } else if !state.compatible {

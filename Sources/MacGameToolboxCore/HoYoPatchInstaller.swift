@@ -182,7 +182,7 @@ extension HoYoPatchService {
                 failure = .genshin
                 progress(.genshin)
                 log.write("Genshin MSync: verifying and patching staged ntdll.so")
-                try await applyGenshin(to: copy)
+                try await applyGenshin(to: copy, build: version)
                 log.write("Genshin MSync \(GenshinMSyncPatch.version) verified")
             }
             try Task.checkCancellation()
@@ -229,7 +229,8 @@ extension HoYoPatchService {
                 throw error
             }
             log.write("Committed \(dest.path), build=\(version)")
-            return HoYoCopy(edition: edition, target: dest, version: release.version, build: version, identity: id)
+            return HoYoCopy(edition: edition, target: dest, version: release.version, genshinVersion: record.genshin,
+                            build: version, identity: id)
         } catch {
             log.write("Stopped [\(failure)] \(error)")
             if Task.isCancelled { throw CancellationError() }
@@ -297,28 +298,28 @@ extension HoYoPatchService {
 
     // read(_:) may return a read-only file mapping on the startup volume.
     // Build a fresh buffer: mutating mapped Foundation.Data can raise SIGBUS.
-    static func genshinDelta(_ original: Data) throws -> Data {
-        guard original.count >= 278672 else { throw HoYoFailure.genshin }
+    static func genshinDelta(_ original: Data, revision: GenshinMSyncPatch.Revision) throws -> Data {
+        let stub = revision.stubOffset..<(revision.stubOffset + revision.stub.count)
+        let call = revision.callOffset..<(revision.callOffset + revision.call.count)
+        guard original.count >= max(stub.upperBound, call.upperBound) else { throw HoYoFailure.genshin }
         var bytes = [UInt8](original)
-        bytes.replaceSubrange(240100..<240112, with: [0x28,0xbe,0x20,0x18,0xa8,0xda,0x0e,0x34,0xc0,0x03,0x5f,0xd6])
-        bytes.replaceSubrange(278668..<278672, with: [0x56,0xda,0xff,0x97])
+        bytes.replaceSubrange(stub, with: revision.stub)
+        bytes.replaceSubrange(call, with: revision.call)
         return Data(bytes)
     }
 
-    // Same 16-byte delta, input and output hashes as Genshin-MSync-Patch v1.0.0.
-    private func applyGenshin(to app: URL) async throws {
+    private func applyGenshin(to app: URL, build: String) async throws {
         let file = app.appendingPathComponent(GenshinMSyncPatch.library)
-        guard file.resolvingSymlinksInPath().path == file.path, let original = read(file),
-              HSRRelease.hash(original) == GenshinMSyncPatch.original else { throw HoYoFailure.genshin }
-        let data = try Self.genshinDelta(original)
-        guard HSRRelease.hash(data) == "61d970aab85fbcb35f2b54d6f802ac3ea1503ea8417b52a09898e7433de8238e" else {
-            throw HoYoFailure.genshin
-        }
+        guard let revision = GenshinMSyncPatch.revisions[build],
+              file.resolvingSymlinksInPath().path == file.path, let original = read(file),
+              HSRRelease.hash(original) == revision.original else { throw HoYoFailure.genshin }
+        let data = try Self.genshinDelta(original, revision: revision)
+        guard HSRRelease.hash(data) == revision.unsigned else { throw HoYoFailure.genshin }
         try data.write(to: file, options: .atomic)
         _ = try await runner.run("/usr/bin/codesign", arguments: [
             "--force", "--sign", "-", "--timestamp=none", "--identifier", "com.codeweavers.CrossOver.lib.ntdll_so", file.path
         ])
-        guard digest(file) == GenshinMSyncPatch.patched else { throw HoYoFailure.genshin }
+        guard digest(file) == revision.patched else { throw HoYoFailure.genshin }
     }
 
     private func verifyRuntime(_ app: URL, _ edition: HoYoEdition, log: PatchLog) async throws {
@@ -341,14 +342,15 @@ extension HoYoPatchService {
         guard result.outputString.contains("avdec_h264: PASS rank=2147483647") else { throw HoYoFailure.media }
         if edition == .combined {
             let module = app.appendingPathComponent(GenshinMSyncPatch.library)
-            guard digest(module) == GenshinMSyncPatch.patched else { throw HoYoFailure.genshin }
+            guard let build = build(app, edition), let revision = GenshinMSyncPatch.revisions[build],
+                  digest(module) == revision.patched else { throw HoYoFailure.genshin }
             _ = try await runner.run("/usr/bin/codesign", arguments: ["--verify", "--strict", module.path])
             let wine = module.deletingLastPathComponent().appendingPathComponent("wine.app/Contents/MacOS/wine")
             let version = try await runner.run("/usr/bin/env", arguments: environment + [
                 "WINEMSYNC=1", "WINEPREFIX=\(temp.path)/probe", wine.path, "--version"
             ]).outputString
-            log.write("ntdll=\(GenshinMSyncPatch.patched) WINEMSYNC=1 \(version)")
-            guard version == "wine-11.23-8960-gaa9ede6446f" else { throw HoYoFailure.genshin }
+            log.write("ntdll=\(revision.patched) WINEMSYNC=1 \(version)")
+            guard version == revision.wine else { throw HoYoFailure.genshin }
         }
     }
 
